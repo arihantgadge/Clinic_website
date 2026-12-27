@@ -1,0 +1,57 @@
+/* The numbers on the wire, for the waiting room screen and the receptionist's desk.
+   --plate is the size of the called number, --u the thickness of its frame,
+   --drop how far the wire sits below the middle, --edge where numbers fade out. */
+.stage { position: relative; mask-image: linear-gradient(90deg, transparent, #000 var(--edge) calc(100% - var(--edge)), transparent); }
+.track {
+  position: absolute;
+  inset: calc(50% + var(--drop) - var(--u) * 0.375) 0 auto;
+  height: calc(var(--u) * 0.75);
+  border: solid var(--wire-edge, #6f8d94);
+  border-width: calc(var(--u) * 0.2) 0;
+  background: var(--wire-body, #e4eef0);
+}
+.plate {
+  --metal: var(--plate-metal, #b9cdd1);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--plate);
+  height: var(--plate);
+  margin: calc(var(--plate) / -2) 0 0 calc(var(--plate) / -2);
+  border: var(--u) solid var(--metal);
+  border-radius: calc(var(--u) * 3);
+  background: var(--plate-back, #fff);
+  color: var(--plate-ink, var(--ink));
+  font-size: calc(var(--plate) / 2);
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: transform 900ms var(--ease), opacity 500ms var(--ease), background-color 500ms var(--ease), border-color 500ms var(--ease), color 500ms var(--ease);
+}
+.plate.is-long { font-size: calc(var(--plate) * 0.375); }
+.plate::before, .plate::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: calc(var(--u) * -2.5);
+  /* On a small plate the two tabs get narrower, so they never touch. */
+  width: min(var(--u) * 3, 26%);
+  border-radius: calc(var(--u) * 0.75);
+  /* The two extra pixels close the hairline between a tip and the frame. */
+  background: linear-gradient(var(--metal) calc(var(--u) * 1.5 + 2px), transparent calc(var(--u) * 1.5 + 2px) calc(100% - var(--u) * 1.5 - 2px), var(--metal) calc(100% - var(--u) * 1.5 - 2px));
+}
+.plate::before { left: min(var(--u) * 2.5, 14.5%); }
+.plate::after { right: min(var(--u) * 2.5, 14.5%); }
+.plate.is-now { --metal: var(--now-metal, var(--teal-bright)); background: var(--now-back, var(--teal)); color: var(--now-ink, #fff); }
+.plate.is-done { --metal: var(--done-metal, #d9e4e6); color: var(--done-ink, #7f959b); }
+
+/* On the teal panel of the desk */
+.counter-wire {
+  --wire-edge: #0a6165; --wire-body: #cfeeea;
+  --plate-metal: #bfe6e3; --plate-back: #0a6a6e; --plate-ink: #fff;
+  --now-metal: #ffc9ac; --now-back: #fff; --now-ink: var(--teal-deep);
+  --done-metal: #5fb5b4; --done-ink: #bfe6e3;
+}

@@ -1,0 +1,13 @@
+node_modules/
+*.tmp
+.claude/
+
+# Only the sample clinic goes to GitHub, and only its own details. Everything else in "clinics" stays on this computer:
+# real clinics, patients, bills, PINs and keys.
+clinics/*
+!clinics/demo/
+clinics/demo/*
+!clinics/demo/clinic.json
+
+# Notes for the visit to a clinic.
+docs/visit-sheet.*

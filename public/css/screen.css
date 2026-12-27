@@ -1,0 +1,40 @@
+/* Waiting room screen. The whole page scales with the TV, so the text style
+   sizes from base.css stay in proportion on any screen. */
+.screen-root { font-size: clamp(10px, min(1.6667vw, 2.9vh), 48px); }
+.screen {
+  overflow: hidden;
+  background:
+    radial-gradient(90% 90% at 0% 0%, #bfeae5 0%, transparent 70%),
+    radial-gradient(90% 90% at 100% 100%, #ffd2bd 0%, transparent 70%),
+    linear-gradient(160deg, #e3f6f3 0%, #fbfdfd 50%, #fff1ea 100%);
+}
+/* The numbers make room when the QR code or a warning needs the bottom of the screen. */
+.screen main { --plate: 17rem; --drop: 2rem; --u: 0.875rem; --edge: 7rem; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; height: 100dvh; }
+.screen main:has(.screen-code, .screen-note:not([hidden])) { --plate: 13rem; --drop: 1.5rem; }
+.screen main:has(.screen-note:not([hidden])) { --plate: 10.5rem; }
+.screen-head { display: flex; align-items: center; gap: var(--s-300); padding: var(--s-300) var(--s-400); }
+.screen-head .brand-mark { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; margin-right: calc(-1 * var(--s-100)); border-radius: var(--r-full); background: var(--teal); color: #fff; }
+.screen-head .brand-mark .icon { width: 1.75rem; height: 1.75rem; }
+.screen-head > [data-place] { margin-right: auto; }
+.stage-label, .stage-off { position: absolute; inset-inline: 0; display: flex; justify-content: center; gap: var(--s-400); text-align: center; }
+.stage-label { bottom: calc(50% - var(--drop) + var(--plate) / 2 + 2.75rem); color: var(--teal-deep); }
+.stage-off { bottom: calc(25% + var(--s-600)); flex-wrap: wrap; padding-inline: var(--s-900); }
+.stage.is-off .track { opacity: 0.35; top: 75%; }
+.screen-foot { display: flex; align-items: end; justify-content: space-between; gap: var(--s-400); min-height: var(--s-700); padding: 0 var(--s-400) var(--s-400); }
+.screen-note { margin-inline: auto; padding: var(--s-200) var(--s-400); border-radius: var(--r-4xl); background: var(--wait-soft); color: var(--wait); text-align: center; box-shadow: 0 0 0 2px #e79a5e; }
+/* While the number may be wrong, the warning matters more than the QR code. */
+.screen-note:not([hidden]) + .screen-code { display: none; }
+.screen-note span { display: block; }
+.screen-code { display: flex; align-items: center; gap: var(--s-300); margin-left: auto; padding: var(--s-100) var(--s-100) var(--s-100) var(--s-300); border-radius: var(--r-4xl); background: rgb(255 255 255 / 0.85); text-align: end; }
+.screen-code p span { display: block; }
+.screen-code .qr { flex: none; width: 9rem; height: 9rem; border-radius: var(--r-2xl); }
+@media (orientation: portrait) {
+  .screen-root { font-size: clamp(8px, 2.4vw, 40px); }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .screen-root { font-size: 12px; }
+  .screen-head { flex-wrap: wrap; padding-inline: var(--s-200); }
+  .screen main:has(.screen-code) { --plate: 10rem; --edge: 1rem; }
+  .stage-label { flex-wrap: wrap; gap: var(--s-75) var(--s-300); padding-inline: var(--s-200); }
+  .screen-foot { padding-inline: var(--s-200); }
+}

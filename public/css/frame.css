@@ -1,0 +1,132 @@
+/* What the website and the staff screens share: the light behind a phone page, the clinic's name, the languages,
+   the menu at the bottom of a phone, the ring of the queue and a few small marks. */
+:root { --gutter: var(--s-200); --part: var(--s-800); --bar: 4.25rem; --dock: 4.5rem; }
+@media (min-width: 600px) { :root { --gutter: var(--s-300); } }
+@media (min-width: 900px) {
+  :root {
+    --gutter: var(--s-500); --part: 7.5rem; --bar: 4rem; --dock: 0rem;
+    /* On a white page a card needs an edge. */
+    --shade: 0 0 0 1px rgb(12 60 66 / 0.07), 0 1px 2px rgb(12 60 66 / 0.05), 0 14px 32px -20px rgb(12 60 66 / 0.3);
+  }
+}
+.wrap { width: min(78rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-200) var(--s-300); }
+.chip-line { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); justify-self: start; }
+.demo { position: relative; z-index: 1; padding: var(--s-50) var(--gutter); background: var(--ink); color: #fff; text-align: center; }
+
+/* The soft light behind the phone pages: mint on one side, peach on the other. */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(120% 60% at 0% 0%, #bfeae5 0%, transparent 70%),
+    radial-gradient(110% 60% at 100% 100%, #ffd2bd 0%, transparent 70%),
+    linear-gradient(160deg, #e3f6f3 0%, #fbfdfd 48%, #fff1ea 100%);
+}
+
+/* ---------- Name and languages ---------- */
+.brand { display: flex; align-items: center; gap: var(--s-100); min-width: 0; margin-inline-end: auto; text-decoration: none; }
+.brand-mark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--r-full); background: var(--teal); color: #fff; }
+.brand-name { display: grid; min-width: 0; }
+.brand-name > .title-3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-hello { color: var(--quiet); }
+.langs { display: flex; flex: none; padding: var(--s-50); border-radius: var(--r-full); background: rgb(255 255 255 / 0.8); box-shadow: var(--shade); }
+.langs a { display: grid; place-items: center; min-width: 2.25rem; min-height: 2.25rem; padding-inline: var(--s-75); border-radius: var(--r-full); text-decoration: none; transition: background-color 300ms var(--ease), color 300ms var(--ease); }
+.langs a:hover { background: var(--mint-soft); }
+.langs a[aria-current] { background: var(--teal); color: #fff; }
+.langs-long { display: none; }
+
+/* ---------- The menu at the bottom of a phone ---------- */
+.dock {
+  position: fixed;
+  z-index: 40;
+  inset: auto var(--s-100) max(var(--s-100), env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: var(--dock);
+  border: 1px solid #fff;
+  border-radius: 1.75rem;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 18px 44px -16px rgb(12 60 66 / 0.4);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  view-transition-name: dock;
+}
+.dock a { display: grid; align-content: center; justify-items: center; gap: var(--s-50); min-width: 0; color: var(--quiet); text-align: center; text-decoration: none; border-radius: var(--r-3xl); }
+.dock a[aria-current] { color: var(--teal); }
+.dock-icon { position: relative; }
+.dock-icon .icon { display: block; width: 1.5rem; height: 1.5rem; }
+.dock .live-dot { position: absolute; top: -2px; right: -5px; box-shadow: 0 0 0 2px #fff; }
+.dock-book .dock-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin-top: -1.75rem; border-radius: var(--r-full); background: var(--teal); color: #fff; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.92), var(--lift); transition: transform 300ms var(--ease); }
+.dock-book:active .dock-icon { transform: scale(0.94); }
+.dock-book { color: var(--teal-deep) !important; }
+
+/* ---------- Small marks ---------- */
+.live-dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: var(--r-full); background: #18b277; box-shadow: 0 0 0 4px rgb(24 178 119 / 0.2); }
+.live-tag { display: inline-flex; align-items: center; gap: var(--s-75); color: var(--good); }
+.status { display: inline-flex; align-items: center; gap: var(--s-100); }
+.status-dot { flex: none; width: var(--s-75); height: var(--s-75); border-radius: var(--r-full); background: #8a9da2; }
+.is-open .status-dot { background: #18b277; box-shadow: 0 0 0 4px rgb(24 178 119 / 0.22); }
+.quick-icon { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: var(--r-2xl); background: var(--mint-soft); color: var(--teal); }
+.step-number { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--r-full); background: var(--teal); color: #fff; }
+.face { display: block; width: 100%; height: 100%; min-height: 9rem; object-fit: cover; border-radius: var(--r-3xl); }
+.face-letters { display: grid; place-items: center; background: linear-gradient(150deg, #bfe9e4, #e9f7f5 55%, #ffe2d4); color: var(--teal-deep); font-size: 2.25rem; font-weight: 500; line-height: 1; }
+
+/* ---------- The ring ---------- */
+.ring { position: relative; display: grid; place-items: center; flex: none; width: 11rem; height: 11rem; }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: #d5e9e8; stroke-width: 9; }
+.ring .ring-done { stroke: var(--teal-bright); stroke-linecap: round; transition: stroke-dasharray 900ms var(--ease); }
+.ring .ring-done[stroke-dasharray^="0.0"] { stroke: none; }
+.ring-text { display: grid; justify-items: center; text-align: center; }
+.ring b { font-size: 3rem; line-height: 1.1; font-weight: 500; letter-spacing: -0.03em; }
+.ring-small { width: 5rem; height: 5rem; }
+.ring-small .caption-1 { display: none; }
+.ring-small b { font-size: 1.5rem; }
+
+/* ---------- How full a day is ---------- */
+.bars { display: flex; gap: 3px; height: 2.75rem; }
+.bars li { flex: 1; border-radius: var(--r-full); background: #dff1f0; }
+.bars .is-half { background: #7cd3ce; }
+.bars .is-full { background: var(--teal); }
+.bars .is-past { opacity: 0.45; }
+
+/* ---------- Finding something ---------- */
+.search { position: relative; }
+.search .icon { position: absolute; top: 50%; left: var(--s-200); translate: 0 -50%; color: var(--quiet); pointer-events: none; }
+.search .input { min-height: 3.25rem; padding-left: 3rem; border-color: #b9cbce; border-radius: var(--r-full); background: rgb(255 255 255 / 0.85); }
+.filters { display: flex; gap: var(--s-75); overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: var(--s-50) var(--gutter); scrollbar-width: none; }
+.filter { flex: none; padding: var(--s-100) var(--s-200); border-radius: var(--r-full); background: rgb(255 255 255 / 0.85); text-decoration: none; box-shadow: var(--shade); transition: background-color 300ms var(--ease), color 300ms var(--ease); }
+.filter[aria-current] { background: var(--teal); color: #fff; }
+
+/* ---------- Choices, notes and rows ---------- */
+.pill { position: relative; display: block; cursor: pointer; }
+.pill input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pill span { display: grid; place-items: center; min-height: 2.75rem; padding: var(--s-75) var(--s-100); border-radius: var(--r-full); background: #fff; text-align: center; box-shadow: var(--shade), inset 0 0 0 1px var(--line); transition: background-color 300ms var(--ease), color 300ms var(--ease), box-shadow 300ms var(--ease); }
+.pill:hover span { box-shadow: var(--shade), inset 0 0 0 1px var(--teal); }
+.pill :checked + span { background: var(--teal); color: #fff; box-shadow: var(--lift); }
+.pill :focus-visible + span { outline: 3px solid var(--ring); outline-offset: 2px; }
+.notice { display: flex; align-items: center; gap: var(--s-100); padding: var(--s-200); background: var(--wait-soft); color: var(--wait); box-shadow: none; }
+.notice-good { background: var(--mint-soft); color: var(--teal-deep); }
+[aria-busy="true"] { opacity: 0.6; transition: opacity 200ms var(--ease) 150ms; }
+.rows > li + li { border-top: 1px solid var(--line); }
+.rows :is(a, button) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-200); min-height: 4rem; padding: var(--s-75) var(--s-200); text-decoration: none; transition: background-color 300ms var(--ease); }
+.rows button { width: 100%; border: 0; background: none; text-align: start; }
+.rows > li:first-child :is(a, button) { border-radius: var(--r-3xl) var(--r-3xl) 0 0; }
+.rows > li:last-child :is(a, button) { border-radius: 0 0 var(--r-3xl) var(--r-3xl); }
+.rows > li:only-child :is(a, button) { border-radius: var(--r-3xl); }
+.rows :is(a, button):hover { background: var(--mint-soft); }
+.rows :is(a, button) > .icon:last-child { width: 1rem; height: 1rem; color: var(--quiet); }
+
+/* ---------- A phone, drawn ---------- */
+.phone { position: relative; width: min(17.5rem, 80vw); padding: 0.625rem; border-radius: 2.75rem; background: linear-gradient(150deg, #ffffff, #dbe9ea); box-shadow: 0 40px 70px -34px rgb(12 60 66 / 0.55), inset 0 0 0 1px #fff; }
+.phone-screen { display: grid; justify-items: center; align-content: start; gap: var(--s-200); min-height: 28rem; padding: var(--s-300) var(--s-200); border-radius: 2.2rem; background: linear-gradient(160deg, #d4f1ed, #ffffff 52%, #ffe6da); }
+
+@media (min-width: 900px) {
+  .dock { display: none !important; }
+  body { background: #e4eaeb; }
+  body::before { display: none; }
+  .filters { flex-wrap: wrap; margin: 0; padding: 0; }
+}

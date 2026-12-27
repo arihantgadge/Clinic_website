@@ -1,0 +1,2 @@
+@page { size: A4 portrait; margin: 13mm; }
+@media print { .slip { --c: 2.1mm; --page: 270mm; } }

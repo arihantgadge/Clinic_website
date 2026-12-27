@@ -1,0 +1,66 @@
+{
+  "demo": true,
+  "sample": true,
+  "publicUrl": null,
+  "lang": "mr",
+  "name": {
+    "mr": "डेमो डेंटल क्लिनिक",
+    "hi": "डेमो डेंटल क्लिनिक",
+    "en": "Demo Dental Clinic"
+  },
+  "fullName": {
+    "mr": "डेमो डेंटल क्लिनिक आणि ऑर्थोडोंटिक सेंटर",
+    "hi": "डेमो डेंटल क्लिनिक और ऑर्थोडॉन्टिक सेंटर",
+    "en": "Demo Dental Clinic and Orthodontic Centre"
+  },
+  "area": {
+    "mr": "स्टेशन रोड, तुमचे शहर",
+    "hi": "स्टेशन रोड, आपका शहर",
+    "en": "Station Road, Your City"
+  },
+  "headline": {
+    "mr": ["दातांचे उपचार,", "तुमच्या वेळेनुसार"],
+    "hi": ["दाँतों का इलाज,", "आपके समय पर"],
+    "en": ["Dental care", "on your time"]
+  },
+  "headlineShort": { "mr": "दातांचे उपचार", "hi": "दाँतों का इलाज", "en": "Dental Care" },
+  "phones": ["0240 000 0000"],
+  "whatsapp": null,
+  "owner": null,
+  "instagram": null,
+  "google": null,
+  "address": {
+    "confirmed": true,
+    "lines": {
+      "mr": ["पहिला मजला, नमुना आर्केड, स्टेशन रोड", "तुमचे शहर 000000"],
+      "hi": ["पहली मंज़िल, नमूना आर्केड, स्टेशन रोड", "आपका शहर 000000"],
+      "en": ["First floor, Sample Arcade, Station Road", "Your City 000000"]
+    },
+    "mapSearch": "Station Road, Maharashtra"
+  },
+  "hours": {
+    "confirmed": true,
+    "sessions": [["09:00", "14:00"], ["15:00", "22:00"]],
+    "closed": [],
+    "holidays": []
+  },
+  "doctors": [
+    {
+      "id": "d1",
+      "name": { "mr": "डॉ. मीरा कुलकर्णी", "hi": "डॉ. मीरा कुलकर्णी", "en": "Dr. Meera Kulkarni" },
+      "qualification": "BDS, MDS (Orthodontics)",
+      "registration": "A 00001",
+      "off": []
+    },
+    {
+      "id": "d2",
+      "name": { "mr": "डॉ. समीर जोशी", "hi": "डॉ. समीर जोशी", "en": "Dr. Sameer Joshi" },
+      "qualification": "BDS",
+      "registration": "A 00002",
+      "off": [0]
+    }
+  ],
+  "booking": { "on": true, "step": 30, "notice": 30, "ahead": 45 },
+  "queue": { "home": true, "minutes": 11 },
+  "ratings": { "show": true }
+}

@@ -1,0 +1,2 @@
+@page { size: A3 portrait; margin: 0; }
+@media print { .sheet { width: 297mm; height: 419.5mm; aspect-ratio: auto; } }

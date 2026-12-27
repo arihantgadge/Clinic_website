@@ -1,0 +1,245 @@
+/* Estimates, bills, the day's money and the complaint register. */
+/* The list. Four small brackets on a wire show how far each patient is. */
+.day-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-75) var(--s-300); padding: var(--s-300); background: var(--teal-card); color: #fff; text-decoration: none; --quiet: var(--on-teal); }
+.day-strip .heading-5 { margin-right: auto; }
+.day-strip-link { display: inline-flex; align-items: center; gap: var(--s-50); align-self: center; }
+.day-strip-link .icon { transition: transform 300ms var(--ease); }
+.day-strip:hover .day-strip-link .icon { transform: translateX(var(--s-50)); }
+.way-total { white-space: nowrap; }
+.find { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-100) var(--s-75); padding-block: var(--s-300) var(--s-200); }
+.find .input { border-radius: var(--r-full); }
+.find .filters { grid-column: 1 / -1; }
+.filter-count { padding-left: var(--s-50); color: var(--quiet); }
+.filter[aria-current] .filter-count { color: var(--on-teal); }
+.case-list { display: grid; gap: var(--s-75); }
+.case-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-50) var(--s-200); padding: var(--s-200); text-decoration: none; transition: transform 500ms var(--ease), background-color 300ms var(--ease); }
+.case-row:hover { background: var(--mint-soft); }
+.case-row:active { transform: scale(0.99); }
+.case-who { grid-area: 2 / 1 / auto / -1; display: grid; }
+.case-money { display: contents; }
+.case-money > :first-child { grid-area: 1 / 2; }
+.case-money > :last-child { grid-column: 1 / -1; }
+.case-who > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.case-todo { color: var(--wait); }
+.case-row.is-closed { background: rgb(255 255 255 / 0.5); }
+.case-row.is-closed .title-2 { color: var(--quiet); }
+.case-more { padding-top: var(--s-200); }
+.mini-wire { position: relative; display: flex; justify-content: space-between; align-items: center; width: 6rem; height: var(--s-200); }
+.mini-wire::before { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; background: #c5d5d8; }
+.mini-wire span { position: relative; width: var(--s-100); height: var(--s-100); border: 2px solid #c5d5d8; border-radius: 0.25rem; background: #fff; }
+.mini-wire .is-done { border-color: var(--steel); background: var(--steel); }
+.mini-wire .is-now { border-color: var(--teal-bright); background: var(--teal-bright); transform: scale(1.3); }
+.mini-wire .is-done:last-child { border-color: var(--good); background: var(--good); }
+
+/* Making a plan */
+.plan-grid { display: grid; gap: var(--s-500); }
+.plan-main { display: grid; gap: var(--s-300); align-content: start; min-width: 0; }
+.plan-who { display: grid; gap: var(--s-200); padding: var(--s-300); }
+.plan-who .picks { flex-wrap: wrap; }
+.demo-line { display: flex; gap: var(--s-75); color: var(--wait); }
+.plan-find { position: relative; display: block; }
+.plan-find .icon { position: absolute; inset: calc(50% - 0.625rem) auto auto var(--s-200); color: var(--quiet); pointer-events: none; }
+.plan-find .input { padding-left: 3rem; border-radius: var(--r-full); }
+.choice-group h2 { padding-bottom: var(--s-75); }
+.choice-group ul { display: grid; gap: var(--s-75); }
+.choice.card { margin: 0; padding: 0; transition: box-shadow 300ms var(--ease); }
+.choice.is-chosen { box-shadow: 0 0 0 2px var(--teal), var(--shade); }
+.choice-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-200); width: 100%; padding: var(--s-75) var(--s-200) var(--s-75) var(--s-75); border: 0; border-radius: var(--r-3xl); background: none; text-align: start; transition: background-color 300ms var(--ease); }
+.choice-head:hover:enabled { background: var(--mint-soft); }
+.choice-head:disabled { cursor: not-allowed; }
+.choice-head:disabled .tile { opacity: 0.5; }
+.choice-head .tile { width: 4rem; height: 4rem; border-radius: var(--r-2xl); }
+.choice-head .picture { width: 3.75rem; height: 3.75rem; }
+.choice-name { display: grid; }
+.choice-plus { display: grid; place-items: center; width: var(--s-500); height: var(--s-500); border-radius: var(--r-full); background: var(--mint-soft); color: var(--teal); transition: transform 500ms var(--ease), opacity 300ms var(--ease); }
+.is-chosen .choice-plus { opacity: 0; transform: rotate(90deg); }
+.choice-lines { padding-inline: var(--s-200); }
+.line-edit { display: grid; gap: var(--s-200); padding-block: var(--s-100) var(--s-200); }
+.line-edit + .line-edit { padding-top: var(--s-200); box-shadow: 0 -1px var(--line); }
+.line-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-200); align-items: end; max-width: 26rem; }
+.line-fields > .field:last-child:nth-child(2) { grid-column: 2; }
+.line-fields > [hidden] + .field { grid-column: 1 / -1 !important; }
+.stepper { display: grid; grid-template-columns: var(--s-500) var(--s-500) var(--s-500); align-items: center; border: 1px solid var(--edge); border-radius: var(--r-2xl); text-align: center; }
+.stepper button { display: grid; place-items: center; height: 2.875rem; padding: 0; border: 0; border-radius: var(--r-xl); background: none; color: var(--teal); transition: background-color 300ms var(--ease); }
+.stepper button:hover:enabled { background: var(--mint-soft); }
+.stepper button:disabled { color: #c5d5d8; cursor: default; }
+.line-tools { display: flex; align-items: center; justify-content: space-between; margin-block: calc(-1 * var(--s-75)); }
+.teeth summary { display: flex; align-items: center; gap: var(--s-75); min-height: 2.75rem; }
+.teeth summary > span { flex: 1; }
+.teeth summary > .icon:last-child { transition: transform 500ms var(--ease); }
+.teeth[open] summary > .icon:last-child { transform: rotate(180deg); }
+.teeth .tick { margin-top: var(--s-100); }
+/* One quarter of the mouth on each row of a phone. Wider screens show the whole mouth. */
+.teeth-chart { display: grid; gap: var(--s-75); padding: var(--s-75); border-radius: var(--r-xl); background: var(--soft); }
+.quarter { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--s-50); }
+.tooth-button { min-width: 0; height: var(--s-500); padding: 0; border: 0; border-radius: var(--r-md) var(--r-md) var(--r-lg) var(--r-lg); background: #fff; transition: background-color 300ms var(--ease), color 300ms var(--ease), transform 300ms var(--ease); }
+.quarter-c .tooth-button, .quarter-d .tooth-button { border-radius: var(--r-lg) var(--r-lg) var(--r-md) var(--r-md); }
+.tooth-button:hover { background: var(--mint-soft); }
+.tooth-button:active { transform: scale(0.95); }
+.tooth-button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+.tooth-button.is-milk { display: none; }
+.teeth:has([data-milk]:checked) .is-milk { display: block; }
+/* The five milk teeth on the right side of the mouth meet the others in the middle. */
+:is(.quarter-a, .quarter-c) .tooth-button:nth-child(9) { grid-column-start: 4; }
+.teeth:has([data-milk]:checked) .is-grown:not([aria-pressed="true"]) { display: none; }
+
+/* The paper fills up while staff tap. */
+.plan-paper { display: none; }
+.paper { padding: var(--s-300); background: #fff; }
+.paper-head { display: grid; }
+.paper-name { min-height: 1.75rem; padding-top: var(--s-100); }
+.paper-lines li { display: flex; justify-content: space-between; gap: var(--s-200); padding-block: var(--s-75); box-shadow: 0 1px var(--line); animation: line-in 500ms var(--ease); }
+.paper-lines .is-blank { color: var(--steel); }
+.paper-empty { padding-block: var(--s-200); }
+.paper-total { display: flex; align-items: baseline; justify-content: space-between; padding-top: var(--s-200); }
+.paper.is-tugged { animation: tug 900ms var(--ease); }
+@keyframes line-in { from { opacity: 0; transform: translateY(calc(-1 * var(--s-75))); } }
+@keyframes tug { 25% { transform: translateY(var(--s-50)) rotate(0.8deg); } 60% { transform: rotate(-0.4deg); } }
+.save .save-second { background: rgb(255 255 255 / 0.14); color: #fff; }
+.save .save-second:hover { background: rgb(255 255 255 / 0.24); }
+@media (min-width: 640px) {
+  .head-row .btn { flex: none; }
+  .plan-who { grid-template-columns: 2fr 1fr; }
+  .plan-who > p, .plan-who > .picks { grid-column: 1 / -1; }
+  .teeth-chart { grid-template-columns: 1fr 1fr; gap: var(--s-75) var(--s-200); }
+  .case-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-300); padding-inline: var(--s-300); }
+  .case-who { grid-area: auto; }
+  .case-money { display: grid; justify-items: end; text-align: end; }
+  .case-money > :nth-child(n) { grid-area: auto; }
+}
+@media (min-width: 1024px) {
+  .plan-grid { grid-template-columns: minmax(0, 1fr) 21rem; }
+  .plan-paper { display: block; position: sticky; top: var(--s-200); align-self: start; }
+  .plan-who { grid-template-columns: 3fr 2fr auto; }
+  .plan-who > .picks { grid-column: auto; flex-wrap: nowrap; }
+}
+
+/* One patient. The coloured part of the wire reaches as far as the treatment has come. */
+.account-head { display: grid; gap: var(--s-300); padding: var(--s-300); border-radius: 1.75rem; background: var(--teal-card); color: #fff; --quiet: var(--on-teal); }
+.account-who { display: grid; gap: var(--s-50); align-content: center; min-width: 0; }
+.account-who h1 { overflow-wrap: anywhere; }
+.account-state { color: #ffe9dd; }
+.account-state:focus { outline: none; }
+.steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-self: center; padding-block: var(--s-200) 0; --at: 0; }
+.steps[data-place="1"] { --at: 0.3333; }
+.steps[data-place="2"] { --at: 0.6667; }
+.steps[data-place="3"] { --at: 1; }
+.steps::before, .steps::after { content: ""; position: absolute; left: 12.5%; width: 75%; top: calc(var(--s-200) + var(--s-600) / 2 - 4px); height: 9px; border: solid #0a6165; border-width: 2px 0; background: #7cc4c2; }
+.steps::after { border-color: #e6a988; background: #ffd9c4; transform: scaleX(var(--at)); transform-origin: left; transition: transform 1200ms var(--ease); }
+.step { z-index: 1; display: grid; justify-items: center; gap: var(--s-200); color: var(--quiet); text-align: center; transition: color 500ms var(--ease); }
+.step-mark { display: grid; place-items: center; width: var(--s-600); height: var(--s-600); border: 3px solid #7cc4c2; border-radius: var(--r-2xl); background: #0a6a6e; color: #fff; transition: border-color 500ms var(--ease) 300ms, background-color 500ms var(--ease) 300ms, color 500ms var(--ease) 300ms, transform 900ms var(--ease) 300ms; }
+.step-mark > * { grid-area: 1 / 1; transition: opacity 500ms var(--ease) 300ms; }
+.step-mark .icon { width: 1.5rem; height: 1.5rem; opacity: 0; }
+.step.is-now { color: #fff; }
+.step.is-now .step-mark { border-color: #ffd9c4; background: #fff; color: var(--teal-deep); transform: scale(1.15); }
+.step.is-done .step-mark { border-color: #ffd9c4; background: #ffd9c4; color: var(--teal-deep); }
+.step.is-done .step-mark .icon { opacity: 1; }
+.step.is-done .step-mark > span { opacity: 0; }
+.step.is-done:last-child { color: #fff; }
+.step.is-done:last-child .step-mark { border-color: #fff; background: #fff; }
+
+.account-body { display: grid; gap: var(--s-400); padding-top: var(--s-300); }
+.account-do { display: grid; gap: var(--s-200); align-content: start; }
+.do { display: grid; gap: var(--s-200); padding: var(--s-300); }
+.do > .btn { width: 100%; }
+.money { display: grid; gap: var(--s-200); padding: var(--s-300); }
+.story { padding: var(--s-300); }
+.money .picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-75); }
+.money .picks legend { grid-column: 1 / -1; }
+.money .pick span { text-align: center; }
+.more-ways { display: grid; justify-items: start; gap: var(--s-100); padding-block: var(--s-75); }
+.fold { width: 100%; }
+.fold[open] > :last-child { margin-top: var(--s-200); }
+.money-list li > :last-child { flex: none; }
+.is-mistake > * { color: var(--quiet); }
+.is-mistake > :last-child { text-decoration: line-through; }
+.account-paper { min-width: 0; scroll-margin-top: var(--s-800); }
+.paper-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-100); padding-bottom: var(--s-200); }
+.paper-tools .btn { margin-left: auto; }
+.switch { gap: 0; padding: var(--s-50); border-radius: var(--r-full); background: #fff; box-shadow: var(--shade); }
+.switch .pick span { background: none; color: var(--quiet); }
+.switch .pick:hover span { color: var(--ink); }
+.switch .pick input:checked + span { background: var(--mint-soft); color: var(--teal-deep); }
+@media (min-width: 1024px) {
+  .account-head { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); padding: var(--s-300) var(--s-400); }
+  .account-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--s-200) var(--s-500); }
+  .account-paper { grid-area: 1 / 2 / span 2; }
+  .story { align-self: start; }
+}
+
+/* The paper a patient takes home. --c is one hundredth of the paper's width,
+   so the preview, the A5 print and the A4 print are the same picture. */
+.slip { container-type: inline-size; --c: 1.35cqw; border-radius: var(--r-lg); background: #fff; color: #000; box-shadow: var(--shade); }
+.slip-in { display: flex; flex-direction: column; padding: calc(6 * var(--c)); font-size: calc(2.5 * var(--c)); line-height: 1.5; }
+.slip p { text-wrap: pretty; }
+.slip-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(1.2 * var(--c)) calc(4 * var(--c)); }
+.slip-address { grid-column: 1 / -1; font-size: calc(2.3 * var(--c)); }
+.slip-name { font-size: calc(3.6 * var(--c)); line-height: 1.4; font-weight: 700; color: var(--teal); }
+.slip-name-en { font-size: calc(2.8 * var(--c)); font-weight: 700; }
+.slip-what { text-align: end; }
+.slip-title { font-size: calc(3.6 * var(--c)); line-height: 1.4; font-weight: 700; }
+.slip .sheet-wire { display: block; width: 100%; margin-block: calc(2 * var(--c)); }
+.slip-who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: calc(1 * var(--c)) calc(4 * var(--c)); }
+.slip-who dt { font-size: calc(2.1 * var(--c)); color: #444; }
+.slip-who dd { font-size: calc(3 * var(--c)); line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+.slip-closed { margin-top: calc(2 * var(--c)); padding: calc(1 * var(--c)) calc(2 * var(--c)); outline: calc(0.3 * var(--c)) solid var(--bad); color: var(--bad); font-weight: 700; }
+.slip-table { width: 100%; margin-top: calc(2.5 * var(--c)); border-collapse: collapse; }
+.slip-table th, .slip-table td { padding: calc(1.2 * var(--c)) 0 calc(1.2 * var(--c)) calc(2 * var(--c)); vertical-align: top; text-align: end; white-space: nowrap; }
+.slip-table :is(th, td):first-child { padding-left: 0; text-align: start; white-space: normal; }
+.slip-table thead th { font-size: calc(2.1 * var(--c)); color: #444; }
+.slip-table tr { border-bottom: calc(0.18 * var(--c)) solid #bfd0d3; break-inside: avoid; }
+.slip-table thead tr { border-bottom: calc(0.4 * var(--c)) solid var(--teal); }
+.slip-table b { display: block; }
+.slip-table span { display: block; font-size: calc(2.1 * var(--c)); line-height: 1.45; color: #444; }
+.slip-table .slip-sums th { text-align: end; }
+.slip-sums tr { border: 0; }
+.slip-table .slip-paid > * { padding-block: calc(0.4 * var(--c)); }
+.slip-paid span { display: inline; margin-left: calc(1 * var(--c)); }
+.slip-table .slip-total > *, .slip-table .slip-due > * { font-size: calc(3 * var(--c)); font-weight: 700; }
+.slip-table .slip-due { border-top: calc(0.4 * var(--c)) solid var(--teal); }
+.slip-foot { display: grid; gap: calc(1.2 * var(--c)); margin-top: auto; padding-top: calc(4 * var(--c)); font-size: calc(2.2 * var(--c)); break-inside: avoid; }
+.slip-agree { font-size: calc(2.7 * var(--c)); font-weight: 700; }
+.slip-signs { display: flex; justify-content: space-between; gap: calc(6 * var(--c)); padding-top: calc(8 * var(--c)); }
+.slip-signs p { flex: 1; max-width: calc(40 * var(--c)); padding-top: calc(0.8 * var(--c)); border-top: calc(0.2 * var(--c)) solid #000; }
+.slip-signs p:only-child { margin-left: auto; }
+.slip-small { font-size: calc(1.9 * var(--c)); color: #444; }
+@media (min-width: 640px) {
+  .slip { --c: 1cqw; }
+  .slip-in { min-height: calc(141.9 * var(--c)); }
+}
+
+/* The day's money */
+.day-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-75) var(--s-300); padding-block: var(--s-75) var(--s-200); }
+.day-total .heading-3 { margin-right: var(--s-200); }
+.case-link { text-decoration-color: #c5d5d8; text-underline-offset: 4px; }
+
+/* Complaints */
+.register-grid { display: grid; gap: var(--s-300); }
+.complain { display: grid; gap: var(--s-200); padding: var(--s-300); }
+.complain .btn { justify-self: start; }
+.complain [data-saved]:empty { display: none; }
+.complain [data-saved] { color: var(--good); }
+.picks-wrap { flex-wrap: wrap; }
+.complaint-list { display: grid; gap: var(--s-200); }
+.complaint { display: grid; gap: var(--s-100); padding: var(--s-300); scroll-margin-top: var(--s-300); }
+.complaint blockquote { margin: 0; padding: var(--s-200); border-radius: var(--r-2xl); background: var(--soft); overflow-wrap: anywhere; }
+.answer { display: grid; gap: var(--s-25); padding-inline: var(--s-200); overflow-wrap: anywhere; }
+.answer-form { display: grid; gap: var(--s-100); }
+.actions-row { display: flex; flex-wrap: wrap; gap: var(--s-75); }
+@media (min-width: 1024px) {
+  .register-grid { grid-template-columns: 24rem minmax(0, 1fr); gap: var(--s-400); align-items: start; }
+  .complain { position: sticky; top: var(--s-200); }
+}
+
+@media print {
+  .card { padding: 0; }
+  .account-body, .register-grid { display: block; padding: 0; }
+  .slip { border-radius: 0; box-shadow: none; container-type: normal; }
+  .slip-in { min-height: var(--page); padding: 0; }
+  .notice { display: none; }
+  .complaint { break-inside: avoid; }
+  .register .card { padding: 0 0 6mm; }
+  .complaint blockquote { padding-inline: 0; background: none; }
+  .answer { padding-inline: 6mm 0; }
+}
+
