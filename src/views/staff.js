@@ -113,7 +113,7 @@ ${heading(t.staff.more.title)}
 }
 
 export function signInPage(ctx, { wrong, wait, empty } = {}) {
-  const { lang, t, clinic, folder } = ctx;
+  const { lang, t, clinic, folder, pinInFile } = ctx;
   const words = t.staff.signIn;
   let error = '';
   if (wait) error = fill(words.wait, { n: num(wait, lang) });
@@ -131,7 +131,7 @@ export function signInPage(ctx, { wrong, wait, empty } = {}) {
   </label>
   ${error && html`<p class="field-error caption-1" id="error" role="alert">${error}</p>`}
   <button class="btn btn-go btn-main button-md"><span>${words.button}</span>${go()}</button>
-  ${clinic.demo && html`<p class="caption-2 quiet">${fill(words.help, { folder })}</p>`}
+  ${clinic.demo && pinInFile && html`<p class="caption-2 quiet">${fill(words.help, { folder })}</p>`}
 </form>`,
   });
 }

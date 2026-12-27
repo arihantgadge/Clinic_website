@@ -9,7 +9,9 @@ import { createApp } from './app.js';
 
 const nameOf = (host) => (host ?? '').toLowerCase().replace(/:\d+$/, '');
 
-export function createSite({ clinicsDir, main = null, lanAddress = null, clock, ...rest }) {
+// online: a host such as Railway stands between the visitors and this program.
+// pin: the PIN of the main clinic, where nobody can open its file.
+export function createSite({ clinicsDir, main = null, lanAddress = null, online = false, pin = null, clock, ...rest }) {
   const apps = new Map();
   const slugs = () => fs.readdirSync(clinicsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(clinicsDir, entry.name, 'clinic.json')))
@@ -17,7 +19,10 @@ export function createSite({ clinicsDir, main = null, lanAddress = null, clock, 
   const first = () => { const all = slugs(); return all.includes(main) ? main : all.includes('demo') ? 'demo' : all[0]; };
 
   function appOf(slug) {
-    if (!apps.has(slug)) apps.set(slug, createApp({ dataDir: path.join(clinicsDir, slug), lanAddress: slug === first() ? lanAddress : null, clock, ...rest }));
+    if (!apps.has(slug)) {
+      const ofMain = slug === first() ? { lanAddress, pin } : {};
+      apps.set(slug, createApp({ dataDir: path.join(clinicsDir, slug), clock, ...ofMain, ...(online && { behindProxy: true }), ...rest }));
+    }
     return apps.get(slug);
   }
 
@@ -42,10 +47,18 @@ export function createSite({ clinicsDir, main = null, lanAddress = null, clock, 
     return known.get(name.replace(/^www\./, '')) ?? first();
   }
 
+  // The host says in lines of its own who is visiting and which address they opened. Only there are these lines believed:
+  // anywhere else a visitor could have written them.
+  function introduce({ headers }) {
+    headers.host = headers['x-forwarded-host'] ?? headers.host;
+    headers['x-forwarded-for'] = headers['x-real-ip'] ?? headers['x-forwarded-for'];
+  }
+
   return {
     slugs,
     first,
     handle(req, res) {
+      if (online) introduce(req);
       const slug = pick(req.headers.host);
       if (slug) return appOf(slug).handle(req, res);
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

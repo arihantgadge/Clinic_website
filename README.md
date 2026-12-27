@@ -105,6 +105,22 @@ It works at once with one tap for each message, and by itself once the clinic ha
 costs and the eight texts Meta has to approve are in [docs/whatsapp.md](docs/whatsapp.md). This connection has been tested
 against a stand in for Meta's service, not yet with a real number.
 
+## Show the sample clinic online
+
+To show a clinic what the website can do, the sample clinic is enough. It makes up its day again after every start, so any host
+that takes a program from GitHub will do, even one that forgets its files. With Railway:
+
+1. Push this folder to GitHub.
+2. Sign in at https://railway.com with GitHub. Press **New Project**, choose **GitHub repo**, then this repository.
+3. Choose **Add variables**. The name is `STAFF_PIN`, the value a number of 6 digits or more. It opens the staff area there.
+   Then press **Deploy**.
+4. Open the settings of the service. Choose the region Southeast Asia, the nearest one to India, and press **Generate Domain**
+   under **Networking**. That is the address to share.
+
+The host starts the program with `npm start`, which is `node server.js --online`: open to everybody, behind the host's own
+HTTPS address. Each push to GitHub brings the new version online. What visitors type there is gone after the next start, so
+never enter real patients.
+
 ## Put it on the internet
 
 1. **A small server** that is always on, with Node.js 22 or newer and a disk that is kept. Hosting that forgets its files when

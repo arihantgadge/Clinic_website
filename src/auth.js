@@ -11,12 +11,14 @@ const same = (a, b) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-export function createAuth(store) {
+// chosen: a PIN given from outside, for a host where nobody can open the file.
+export function createAuth(store, chosen = null) {
   const sessions = new Map();
   const tries = new Map();
 
   // Made on first run, so no two copies of the site share a PIN.
   function pin() {
+    if (chosen) return chosen;
     const saved = store.read('staff', {});
     if (saved.pin) return String(saved.pin);
     const made = String(randomInt(100000, 1000000));

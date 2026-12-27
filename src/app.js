@@ -63,9 +63,10 @@ const HEADERS = {
 
 // lanAddress: this computer's address on the Wi-Fi, or null when phones cannot reach it.
 // fetcher: how alerts and WhatsApp messages go out. The tests put their own here.
-export function createApp({ dataDir, lanAddress = null, clock = () => new Date(), fetcher = fetch, behindProxy = process.env.BEHIND_PROXY === '1' }) {
+// pin: the PIN of the staff, or null when it stands in the clinic's own file.
+export function createApp({ dataDir, lanAddress = null, clock = () => new Date(), fetcher = fetch, behindProxy = process.env.BEHIND_PROXY === '1', pin = null }) {
   const store = createStore(dataDir);
-  const auth = createAuth(store);
+  const auth = createAuth(store, pin);
   const screens = new Set();
   const desks = new Set();
   const playgrounds = new Map();
@@ -232,7 +233,7 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     const port = /:(\d+)$/.exec(host)?.[1];
     const phoneHost = onThisComputer && lanAddress ? `${lanAddress}:${port}` : host;
     const all = visits.loadVisits(store);
-    base = clinic.publicUrl ?? `http://${phoneHost}`;
+    base = clinic.publicUrl ?? `${secure(req) ? 'https' : 'http'}://${phoneHost}`;
     return {
       lang,
       path: rest,
@@ -248,6 +249,7 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       pushKey: pushKeys(store).publicKey,
       base,
       folder: path.basename(dataDir),
+      pinInFile: pin === null,
       phonesCanOpen: Boolean(clinic.publicUrl) || !onThisComputer || lanAddress !== null,
     };
   }
@@ -357,10 +359,10 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     const priced = ctx.list.items.some((item) => item.min !== null);
     const home = `/${lang}/staff/${priced ? 'today' : 'rates'}`;
     if (ctx.path === '/staff/sign-in' && req.method === 'POST') {
-      const pin = ((await readForm(req)).pin ?? '').trim();
-      const result = auth.signIn(pin, addressOf(req), clock().getTime());
+      const typed = ((await readForm(req)).pin ?? '').trim();
+      const result = auth.signIn(typed, addressOf(req), clock().getTime());
       if (result.token) return redirect(res, home, cookie(req, result.token, result.maxAge));
-      return show(staff.signInPage(ctx, { ...result, empty: !pin }), result.wait ? 429 : 401);
+      return show(staff.signInPage(ctx, { ...result, empty: !typed }), result.wait ? 429 : 401);
     }
     if (ctx.path === '/staff/sign-out' && req.method === 'POST') {
       auth.signOut(sessionOf(req));

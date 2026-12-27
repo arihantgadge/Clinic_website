@@ -1,6 +1,6 @@
 // Many clinics on one server: each has its own data, PIN and address, and a problem in one stays there.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -30,8 +30,8 @@ before(async () => {
 after(() => { console.error = real; site.close(); server.closeAllConnections(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 // fetch() does not let a test choose the Host header, so this asks the server directly.
-const ask = (host, url, { method = 'GET', body = null, headers = {} } = {}) => new Promise((done, failed) => {
-  const request = http.request({ host: '127.0.0.1', port, path: url, method, headers: { host, ...headers } }, (response) => {
+const ask = (host, url, { method = 'GET', body = null, headers = {}, at = port } = {}) => new Promise((done, failed) => {
+  const request = http.request({ host: '127.0.0.1', port: at, path: url, method, headers: { host, ...headers } }, (response) => {
     let text = '';
     response.setEncoding('utf8').on('data', (part) => { text += part; }).on('end', () => done({ status: response.statusCode, headers: response.headers, text }));
   }).on('error', failed);
@@ -66,6 +66,56 @@ test('a booking and a sign in at one clinic mean nothing at another', async () =
   const cookie = (await signIn('two.localhost', pinOf('two'))).headers['set-cookie'][0].split(';')[0];
   assert.match((await ask('two.localhost', '/en/staff/today?on=2026-12-28', { headers: { cookie } })).text, /Asha Patil/);
   assert.equal((await ask('three.localhost', '/en/staff/today', { headers: { cookie } })).headers.location, '/en/staff');
+});
+
+test('on a host such as Railway: what it says about the visitor is believed, and the PIN is the one it was given', async (t) => {
+  const PIN = '24681357';
+  const hosted = createSite({ clinicsDir: dir, main: 'three', online: true, pin: PIN, clock: () => now });
+  const door = http.createServer(hosted.handle);
+  await new Promise((done) => door.listen(0, '127.0.0.1', done));
+  t.after(() => { hosted.close(); door.closeAllConnections(); door.close(); });
+  // The program is called under a name inside the host. Beside it stand the address the visitor opened, and who they are.
+  const visit = (visitor, url, { headers, name = 'sample.up.example.app', ...more } = {}) => ask('10.0.0.7:8080', url, {
+    at: door.address().port, ...more,
+    headers: { 'x-forwarded-host': name, 'x-forwarded-proto': 'https', 'x-real-ip': visitor, 'x-forwarded-for': '198.51.100.1', origin: `https://${name}`, ...headers },
+  });
+  const signInFrom = (visitor, pin, more) => visit(visitor, '/en/staff/sign-in', { method: 'POST', body: `pin=${pin}`, headers: form, ...more });
+
+  assert.match((await ask('three.localhost', '/en/staff')).text, /clinics\/three\/staff\.json/, 'on the clinic’s own computer the page says where the PIN is');
+  assert.doesNotMatch((await visit('203.0.113.1', '/en/staff')).text, /staff\.json/, 'on a host nobody can open that file');
+  assert.equal((await signInFrom('203.0.113.1', pinOf('three'))).status, 401);
+  const good = await signInFrom('203.0.113.1', PIN);
+  assert.equal(good.status, 303);
+  assert.match(good.headers['set-cookie'][0], /; Secure$/);
+  assert.equal((await signInFrom('203.0.113.1', PIN, { name: 'www.second-dental.example' })).status, 401, 'another clinic there keeps its own');
+
+  for (let i = 0; i < 5; i++) await signInFrom('203.0.113.2', '000000');
+  assert.equal((await signInFrom('203.0.113.2', PIN)).status, 429, 'five wrong ones lock this visitor out');
+  assert.equal((await signInFrom('203.0.113.3', PIN)).status, 303, 'and nobody else');
+
+  assert.equal((await visit('203.0.113.4', '/en/book', { method: 'POST', body: 'do=book&name=Asha+Patil&phone=9876543210&on=2026-12-28&at=660', headers: form })).status, 303);
+  const messages = await visit('203.0.113.1', '/en/staff/messages', { headers: { cookie: good.headers['set-cookie'][0].split(';')[0] } });
+  const links = [...decodeURIComponent(messages.text.replaceAll('%0A', ' ')).matchAll(/(https?:\/\/[\w.:-]+)\/\w\w\/visit\//g)].map(([, start]) => start);
+  assert.deepEqual([...new Set(links)], ['https://sample.up.example.app'], 'links in messages lead to the address visitors know');
+});
+
+test('the way a host starts it: open to other machines, and a PIN that is none stops it at once', async (t) => {
+  const cwd = path.join(import.meta.dirname, '..');
+  const [program, ...words] = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts.start.split(' ');
+  assert.equal(program, 'node');
+  const { STAFF_PIN, ...mine } = process.env;
+  const env = { ...mine, PORT: '0', CLINICS_DIR: dir, CLINIC: 'one' };
+  for (const pin of ['12345', 'open sesame']) {
+    const { status, stderr } = spawnSync(process.execPath, words, { cwd, env: { ...env, STAFF_PIN: pin }, encoding: 'utf8' });
+    assert.equal(status, 1, pin);
+    assert.match(stderr, /STAFF_PIN/);
+  }
+  const running = spawn(process.execPath, words, { cwd, env });
+  t.after(() => running.kill());
+  let said = '';
+  for await (const part of running.stdout.setEncoding('utf8')) if (/STAFF_PIN/.test(said += part)) break; // Without a PIN it says what is missing.
+  const outside = Object.values(os.networkInterfaces()).flat().find((item) => item.family === 'IPv4' && !item.internal)?.address ?? '127.0.0.1';
+  assert.equal((await fetch(`http://${outside}:${/on port (\d+)/.exec(said)[1]}/en/`)).status, 200);
 });
 
 test('a typing mistake in one clinic’s file does not touch the others', async () => {
