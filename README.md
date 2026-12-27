@@ -185,7 +185,7 @@ slowest one takes 0.12 seconds with 30,000 bills.
 | The five films beside the tabs at the top, which only laptops load | `tools/pictures/top.js` for what moves, `public/js/hero.js` for the tabs. `node tools/pictures/make.js top-braces` makes one film again. It also needs ffmpeg and takes about ten minutes |
 | Colours, text sizes, spacing | `public/css/base.css` |
 | The moving wire | `public/js/rail.js` on the website, `public/js/wire.js` on the TV and the desk. On a laptop `public/js/in-place.js` changes the treatment below it without loading the page again |
-| The teeth that move into line | `public/js/scene.js` |
+| The teeth that move into line, on phones only | `public/js/scene.js` |
 | The printed papers | `src/views/bills.js` with `public/css/bills.css`, and `public/css/board.css` |
 
 `node --test` checks everything in less than a minute. Run it after every change.

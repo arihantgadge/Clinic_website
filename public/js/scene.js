@@ -76,7 +76,7 @@ if (scene) {
   }
 
   function follow() {
-    if (!scene.classList.contains('is-pinned')) return;
+    if (!scene.offsetParent || !scene.classList.contains('is-pinned')) return; // A laptop does not show it.
     const box = scene.getBoundingClientRect();
     if (box.bottom < -innerHeight || box.top > innerHeight * 2) return;
     const travel = box.height - innerHeight;

@@ -146,6 +146,15 @@ test('every tab at the top of the home page has its film and its two pictures', 
   for (const [name, { film }] of Object.entries(TOP)) assert.match(script, new RegExp(`${name.slice(4)}: ${film.still}\\b`), name);
 });
 
+test('on a laptop the home page is shorter: the day, the treatments, the queue. A phone shows two parts more', async () => {
+  const home = await sample.page('/en/');
+  const parts = [...home.slice(home.indexOf('<ul class="strip')).matchAll(/<section class="([^"]*)"/g)].map(([, names]) => names.split(' '));
+  const names = (list) => list.map(([name]) => name);
+  assert.deepEqual(names(parts.filter((part) => !part.includes('phone-only'))), ['dentists', 'wire-part', 'follow-part', 'part', 'part', 'part']);
+  assert.deepEqual(names(parts.filter((part) => part.includes('phone-only'))), ['quick', 'phone-only', 'promise', 'scene']);
+  assert.equal(/class="hero-line[\s\S]*?href="#([\w-]+)"/.exec(home)[1], 'dentists', '"Scroll for more" leads to a part that is there');
+});
+
 test('a phone shows the headline in two lines, a laptop a few words of it', async () => {
   const { headline, headlineShort, ...older } = plainClinic();
   for (const lang of LANGS) {

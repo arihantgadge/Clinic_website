@@ -149,7 +149,7 @@ function heroPart(ctx, next) {
   </div>
   <div class="hero-line caption-1">
     <a class="hero-live" href="/${lang}/queue">${queue.running && html`<i class="live-dot" aria-hidden="true"></i>`}<span data-queue-line>${queueLine(ctx)}</span></a>
-    <a href="#about">${t.hero.more}</a>
+    <a href="#dentists">${t.hero.more}</a>
   </div>`}
 </section>
 <ul class="strip caption-1">${Object.entries(t.strip).filter(([key]) => online || key !== 'change').map(([key, line]) => html`<li>${icon({ queue: 'ticket', rates: 'rupee', change: 'calendar', remind: 'whatsapp' }[key])}${line}</li>`)}</ul>`;
@@ -205,7 +205,7 @@ function queueCard(ctx) {
 </section>`;
 }
 
-/* How we work: one sentence and a few true numbers */
+/* How we work: one sentence and a few true numbers. Phones only, a laptop goes from the top straight to the dentists. */
 
 function promisePart(ctx) {
   const { clinic, lang, t, list, rating } = ctx;
@@ -216,7 +216,7 @@ function promisePart(ctx) {
     ...(rating ? [['rating', starsText(rating.average, lang)]] : []),
   ];
   return html`
-<section class="promise part" id="about" aria-labelledby="promise-title">
+<section class="promise part phone-only" aria-labelledby="promise-title">
   <div class="wrap promise-grid">
     <p class="chip chip-line caption-1">${t.promise.chip}</p>
     <h2 class="heading-2 lights" id="promise-title" data-lights>${words(t.promise.main)}</h2>
@@ -309,14 +309,14 @@ function wirePart(ctx) {
 </section>`;
 }
 
-/* How braces work: our own pictures of teeth coming into line, moved by scrolling. public/js/scene.js draws them. */
+/* How braces work: our own pictures of teeth coming into line, moved by scrolling. public/js/scene.js draws them. Phones only. */
 
 const HALF_WAY = 'straight-12';
 
 function bracesPart({ lang, t, list }) {
   if (!list.items.some((item) => item.group === 'braces' && item.unit === 'full')) return '';
   return html`
-<section class="scene" data-scene aria-labelledby="scene-title">
+<section class="scene phone-only" data-scene aria-labelledby="scene-title">
   <div class="scene-stage">
     <div class="wrap scene-grid">
       <h2 class="heading-2 lights" id="scene-title" data-scene-title>${words(t.braces.main)}</h2>
