@@ -1,6 +1,7 @@
 // The website as everybody sees it: every page, every link, every picture, in three languages.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { LANGS } from '../src/format.js';
@@ -302,7 +303,9 @@ test('a clinic that is live can be found, with what it has confirmed. Its privat
     // It leads to itself in three languages, and every one of them is on the map.
     const others = [...body.matchAll(/<link rel="alternate" hreflang="[\w-]+" href="([^"]+)"/g)].map(([, other]) => other);
     assert.ok(others.length === 4 && others.includes(link) && others.every((other) => listed.includes(other)), link);
-    assert.match(body, /<meta property="og:image" content="https:\/\/www\.smile-dental\.example\/img\/icon\.png\?[a-f0-9]+">/);
+    assert.match(body, /<meta property="og:image" content="https:\/\/www\.smile-dental\.example\/img\/share\.jpg\?[a-f0-9]+">/);
+    assert.ok(body.includes(`<meta property="og:url" content="${link}">`), link);
+    assert.doesNotMatch(body, /<meta property="og:description" content="Demo/);
   }
   for (const path of ['/en/me', '/en/book?for=braces', '/en/queue?token=3', '/en/offline', '/en/screen', '/en/staff', '/en/staff/today', '/en/no-such-page', `/en/visit/${code}`]) {
     const response = await at.get(path, { cookie: at.cookie });
@@ -320,9 +323,61 @@ test('a clinic that is live can be found, with what it has confirmed. Its privat
   assert.doesNotMatch(json, /rating|review/i);
   at.close();
   // A demo is not found at all, and what nobody has confirmed is not told.
-  assert.equal(await plain.page('/robots.txt'), 'User-agent: *\nDisallow: /\n');
+  assert.match(await plain.page('/robots.txt'), /\n\nUser-agent: \*\nDisallow: \/\n$/);
   assert.equal((await plain.get('/sitemap.xml')).status, 404);
   const early = await openSite({ clinic: { ...clinic, demo: false, publicUrl: 'https://smile.example' } });
   assert.doesNotMatch(await early.page('/en/'), /openingHoursSpecification|PostalAddress/);
   early.close();
+});
+
+test('a link that somebody sends shows a picture, the name and that the website is a demo', async () => {
+  const told = async (site, url, headers) => {
+    const body = await site.page(url, headers);
+    assert.ok(body.indexOf('og:image') < 5000, 'the apps read only the beginning of a page');
+    return Object.fromEntries([...body.matchAll(/<meta property="og:([\w:]+)" content="([^"]*)"/g)].map(([, key, value]) => [key, value]));
+  };
+  // How large a JPEG picture is, as the file itself says.
+  const measured = (body) => {
+    for (let at = 2; at < body.length; at += 2 + body.readUInt16BE(at + 2)) if ([0xc0, 0xc2].includes(body[at + 1])) return [body.readUInt16BE(at + 7), body.readUInt16BE(at + 5)].map(String);
+    return null;
+  };
+  const picture = async (site, address) => {
+    const { pathname, search } = new URL(address);
+    const response = await site.get(pathname + search);
+    assert.deepEqual([response.status, response.headers.get('content-type')], [200, 'image/jpeg'], address);
+    return Buffer.from(await response.arrayBuffer());
+  };
+  const starts = { sample: { mr: 'नमुना क्लिनिक.', hi: 'नमूना क्लिनिक।', en: 'Sample clinic.' }, new: { mr: 'चर्चेसाठी तयार केलेला नमुना.', hi: 'चर्चा के लिए बनाया गया नमूना।', en: 'Demo for discussion.' } };
+  // As WhatsApp does it: the page in the language of the phone, and then the picture that the page names.
+  for (const [name, site] of both()) for (const lang of LANGS) {
+    const home = (await site.get('/', { 'User-Agent': 'WhatsApp/2.24.1.1 A', 'Accept-Language': lang })).headers.get('location');
+    assert.equal(home, `/${lang}/`);
+    const said = await told(site, home);
+    assert.ok(said.title && said.description.startsWith(starts[name][lang]), `${name} ${lang}: ${said.description}`);
+    assert.equal(new URL(said.url).pathname, home);
+    const body = await picture(site, said.image);
+    assert.ok(body.length < 300_000);
+    assert.deepEqual(measured(body), [said['image:width'], said['image:height']]);
+  }
+  assert.equal((await told(plain, '/en/queue?token=3')).url, `${plain.base}/en/queue?token=3`);
+  // A visitor may say anything about the address, and still gets the page.
+  for (const host of ['%', 'a b', '[']) assert.equal(await new Promise((done, stop) => { http.get(`${plain.base}/en/`, { headers: { host } }, (answer) => { answer.resume(); done(answer.statusCode); }).on('error', stop); }), 200, host);
+  assert.match(await plain.page('/robots.txt'), /^User-agent: WhatsApp\n(User-agent: \w+\n)+Disallow: \/api\/\n\n/);
+
+  // A clinic may have a picture with its own name. After a new name it is not shown any more.
+  const at = await openSite();
+  const general = /\/img\/share\.jpg\?[a-f0-9]{8}$/;
+  assert.equal((await at.get('/share-en.jpg')).status, 404);
+  fs.copyFileSync(path.join(import.meta.dirname, '../public/img/share.jpg'), path.join(at.dir, 'share-en.jpg'));
+  at.write('share', { en: { name: 'Test Dental Clinic', version: '0123abcd' } });
+  const own = (await told(at, '/en/care')).image;
+  assert.equal(own, `${at.base}/share-en.jpg?0123abcd`);
+  await picture(at, own);
+  assert.match((await told(at, '/mr/')).image, general);
+  // Nothing about a patient stands beside the link of a visit.
+  await at.api('visits', { action: 'book', name: 'Asha Patil', phone: '9876543210', lang: 'en', day: '2026-12-28', time: 660 });
+  assert.doesNotMatch(JSON.stringify(await told(at, `/en/visit/${at.visits()[0].code}`)), /Asha|Patil|98765|December/);
+  at.write('clinic', { ...plainClinic(), name: { mr: 'नवे नाव', hi: 'नया नाम', en: 'A New Name' } });
+  assert.match((await told(at, '/en/')).image, general);
+  at.close();
 });

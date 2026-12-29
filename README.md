@@ -20,7 +20,7 @@ are made up and are filled in again every day, and its queue moves by itself.
 
 Every real clinic gets a folder of its own beside it. These folders do not go to GitHub, and neither do patients, bills, PINs
 and keys. The one exception is the clinic that the live website shows: what everybody may read about it, `clinic.json`,
-`map.json` and `rates.json`, goes along. The file `.gitignore` sees to that.
+`map.json`, `rates.json` and its picture for shared links, goes along. The file `.gitignore` sees to that.
 
 ## Start
 
@@ -51,6 +51,13 @@ Write `mr` or `hi` in place of `en` for the other languages.
 
 The website is ready at once, at `http://smile.localhost:4321`. The dentist signs in and fills in the rest: names in Marathi
 and Hindi, address, timings, holidays, dentists with their photos, and the rate list.
+
+When the names are right, make the picture that WhatsApp shows beside a link to the website. It needs Google Chrome:
+
+    node tools/share.js smile
+
+It writes the name of the clinic on the picture, once in each language. Without it, or after the clinic has changed its name,
+the website shows the same picture without a name.
 
 These parts can be switched on and off there, under **Settings**. The whole website follows, down to the buttons and the
 sentences:
@@ -180,8 +187,8 @@ never enter real patients.
    Settings, "Logins". Each person gets a login of their own.
 6. **Backups.** Copy the folder `clinics` every day to a place only you and the clinic can open. It holds patients' names and
    phone numbers.
-7. **`"demo": false`** when the clinic says yes. The note disappears, search engines may show the site, and a link shared on
-   WhatsApp carries the clinic's icon.
+7. **`"demo": false`** when the clinic says yes. The note disappears, also from links shared on WhatsApp, and search engines
+   may show the site.
 
 Do steps 1 to 6 before the first real patient is entered.
 
@@ -209,6 +216,7 @@ Each clinic has its own folder in `clinics`, and nothing is shared between them.
 | `staff.json`, `whatsapp.json`, `push.json` | The PINs and the secret keys. Never send these to anybody |
 | `photos` | Photos of the dentists |
 | `map.json` | The streets around the clinic, drawn by `tools/map.js` |
+| `share-mr.jpg`, `share-hi.jpg`, `share-en.jpg` | The picture beside a shared link, made by `tools/share.js`. `share.json` says for which name |
 
 Change `clinic.json` by hand if you like, and everything else only on the website.
 
@@ -225,6 +233,7 @@ slowest one takes 0.12 seconds with 30,000 bills.
 | The pictures of the treatments | `tools/pictures/scenes.js`, then `node tools/pictures/make.js braces` makes that one again. It needs Chrome and a graphics card |
 | The clinic with its chairs, the nine care tips, the teeth on the sign in page | `tools/pictures/clinic.js`, `care.js` and `people.js`, made in the same way, such as `room`, `care-brush` or `who-doctor`. `STILL=1` leaves out the film |
 | The day on the home page | `dayState` in `src/slots.js` says what is free, `public/js/day.js` reads it, `public/js/room.js` moves the picture and the bars |
+| The picture beside a shared link | `tools/pictures/share.js` for the tooth, `tools/share.js` for the name. Then `node tools/pictures/make.js share-base`, `node tools/share.js`, and `node tools/share.js smile` for each clinic |
 | Who may see what | `FOR_STAFF` in `src/auth.js` |
 | The five films beside the tabs at the top, which only laptops load | `tools/pictures/top.js` for what moves, `public/js/hero.js` for the tabs. `node tools/pictures/make.js top-braces` makes one film again. It also needs ffmpeg and takes about ten minutes |
 | Colours, text sizes, spacing | `public/css/base.css` |

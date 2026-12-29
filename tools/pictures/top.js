@@ -4,10 +4,10 @@
 const CAMERA = { from: [0, 0.42, 8.6], to: [0, -0.13, 0], lens: 0.27, focus: 8.3, open: 0.055 };
 const X = 0.92; // Where the things stand: in the middle between the headline and the tabs.
 
-// The walls and lamps of the teal studio. back() is what the camera sees behind everything.
-const TEAL_ROOM = `
+// The walls and lamps of the teal studio. back() is what the camera sees behind everything, brightest at x, y.
+export const tealRoom = (x, y) => `
 vec4 back(vec2 at){
-  vec2 q=at-vec2(.62,.56); q.x*=1.55; float g=exp(-dot(q,q)*3.4); vec3 deep=vec3(.0025,.070,.080),lit=vec3(.022,.300,.290);
+  vec2 q=at-vec2(${x},${y}); q.x*=1.55; float g=exp(-dot(q,q)*3.4); vec3 deep=vec3(.0025,.070,.080),lit=vec3(.022,.300,.290);
   vec3 c=mix(deep,lit,g); c=mix(c,vec3(.0025,.060,.068),smoothstep(.45,.0,at.y)*.55*(1.-g*.6)); return vec4(c,1.);
 }
 vec3 env(vec3 d){
@@ -66,7 +66,7 @@ vec2 map(vec3 w){
 
 // still: the second that is shown as a picture. melt: how long the end takes to turn into the beginning again.
 const film = ([seconds, still, melt], thing, ready, more = {}) => ({
-  width: 2400, height: 1290, passes: 60, clean: true, out: [[1920, 1032, 0.82], [1100, 591, 0.8]], room: TEAL_ROOM, ...CAMERA,
+  width: 2400, height: 1290, passes: 60, clean: true, out: [[1920, 1032, 0.82], [1100, 591, 0.8]], room: tealRoom(0.62, 0.56), ...CAMERA,
   map: STAGE(thing), ready, film: { seconds, still, melt }, ...more,
 });
 

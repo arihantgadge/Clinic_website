@@ -23,6 +23,11 @@ export const pictureLink = (name, small = true) => `/img/${name}${small ? '-smal
 export const filmLink = (name) => `/video/${name}.webm?${FILM_VERSION}`;
 export const iconLink = (small) => `/img/icon${small ? '-small' : ''}.png?${VERSION}`;
 
+// The picture beside a shared link, made by tools/share.js: the one with the clinic's name on it, as long as that is still
+// its name, or else the one for every clinic.
+const SHARED_VERSION = versionOf('img', ['share.jpg']);
+export const sharedLink = ({ clinic, lang, shared }) => (shared?.[lang]?.name === clinic.name[lang] ? `/share-${lang}.jpg?${shared[lang].version}` : `/img/share.jpg?${SHARED_VERSION}`);
+
 // The name of the treatment always stands beside it, so a screen reader can skip the picture.
 // wide: how wide it is shown, such as '12rem'. A phone or a sharp screen then takes the large file, so nothing is stretched.
 export const picture = (name, eager = false, wide = null) => html`<img class="picture" src="${pictureLink(name)}" ${wide && raw(`srcset="${pictureLink(name)} 160w, ${pictureLink(name, false)} 560w" sizes="${wide}"`)} width="160" height="160" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;

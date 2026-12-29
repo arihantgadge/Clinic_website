@@ -1,19 +1,20 @@
-// Makes the treatment pictures in public/img and the films in public/video. The website itself never runs this.
+// Makes the pictures in public/img and the films in public/video. The website itself never runs this.
 //   node tools/pictures/make.js              all of them
 //   node tools/pictures/make.js braces cap   only these
 //   DRAFT=folder node tools/pictures/make.js top-braces   small rough ones, saved in that folder
 //   STILL=1 node tools/pictures/make.js top-braces        only the picture, not its film
 // It needs Google Chrome and a graphics card, and ffmpeg for the films. Set CHROME and FFMPEG to the programs if they are not in the usual place.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { CARE } from './care.js';
+import { openChrome } from './chrome.js';
 import { CLINIC } from './clinic.js';
 import { PEOPLE } from './people.js';
 import { SCENES } from './scenes.js';
 import { LENS, MORE, PROPS, SETS, TRACE } from './sets.js';
 import { FINISH, HEAD, MAIN, MATERIALS, PARTS } from './shader.js';
+import { SHARE } from './share.js';
 import { TOP } from './top.js';
 
 const { DRAFT } = process.env;
@@ -23,11 +24,6 @@ const FILMS = DRAFT ?? path.join(import.meta.dirname, '../../public/video');
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
 // The wire uses the large one and every list the small one.
 const SIZES = { '': [560, 560, 0.88], '-small': [160, 160, 0.92] };
-const CHROME = process.env.CHROME ?? [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-].find((file) => fs.existsSync(file));
 
 // Runs inside Chrome. The programs are built once for each scene, so a film does not wait for them at every frame.
 function open(sources) {
@@ -215,38 +211,15 @@ async function render({ view, sizes, set }) {
   return { files, touches: frame.touches };
 }
 
-const ALL = { ...SCENES, ...SETS, ...TOP, ...CLINIC, ...CARE, ...PEOPLE };
+const ALL = { ...SCENES, ...SETS, ...TOP, ...CLINIC, ...CARE, ...PEOPLE, ...SHARE };
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(ALL);
 const unknown = names.filter((name) => !Object.hasOwn(ALL, name));
-if (unknown.length || !CHROME) {
-  console.error(unknown.length ? `There is no scene called ${unknown.join(', ')} in the files of this folder.` : 'Google Chrome was not found. Set CHROME to its program file.');
+if (unknown.length) {
+  console.error(`There is no scene called ${unknown.join(', ')} in the files of this folder.`);
   process.exit(1);
 }
 
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pictures-'));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--ignore-gpu-blocklist', '--force_high_performance_gpu', 'about:blank']);
-const address = await new Promise((done) => {
-  let said = '';
-  chrome.stderr.on('data', (part) => {
-    said += part;
-    const found = /ws:\/\/\S+/.exec(said);
-    if (found) done(found[0]);
-  });
-});
-const socket = new WebSocket(address);
-await new Promise((done) => socket.addEventListener('open', done));
-const waiting = new Map();
-socket.addEventListener('message', ({ data }) => {
-  const { id, result, error } = JSON.parse(data);
-  waiting.get(id)?.(result ?? { error });
-  waiting.delete(id);
-});
-let asked = 0;
-const ask = (method, params, sessionId) => new Promise((done) => {
-  asked += 1;
-  waiting.set(asked, done);
-  socket.send(JSON.stringify({ id: asked, method, params, sessionId }));
-});
+const chrome = await openChrome('--ignore-gpu-blocklist', '--force_high_performance_gpu');
 
 // A film: its frames one by one, and then all of them into one file. A frame that is there already is not made again.
 const FPS = DRAFT ? 10 : 30;
@@ -256,7 +229,7 @@ const smaller = ({ width, height, part }, by) => ({ width: Math.round(width / by
 // size: how large the film is, when it is not one of those at the top of the website. jump: it can start at every so many frames.
 async function makeFilm(name, { seconds, melt = 0, size = FRAME, jump = 240 }, frame) {
   const { width, height, passes, part } = DRAFT ? { ...smaller(size, size === FRAME ? 3 : BY), passes: 8 } : size;
-  const folder = path.join(process.env.FRAMES ?? profile, name);
+  const folder = path.join(process.env.FRAMES ?? chrome.folder, name);
   fs.mkdirSync(folder, { recursive: true });
   for (let i = 0; i < Math.round(seconds * FPS); i += 1) {
     const file = path.join(folder, `${String(i).padStart(3, '0')}.png`);
@@ -272,7 +245,7 @@ async function makeFilm(name, { seconds, melt = 0, size = FRAME, jump = 240 }, f
       '-y', '-framerate', String(FPS), '-i', path.join(folder, '%03d.png'), '-an',
       '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '22', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1', '-tile-columns', '2', '-g', String(jump),
-      '-pass', String(pass), '-passlogfile', path.join(profile, name), ...(pass === 1 ? ['-f', 'null', '-'] : [out]),
+      '-pass', String(pass), '-passlogfile', path.join(chrome.folder, name), ...(pass === 1 ? ['-f', 'null', '-'] : [out]),
     ], { encoding: 'utf8' });
     if (status !== 0) throw new Error(`ffmpeg could not make ${name}.webm: ${error?.message ?? stderr.slice(-600)}`);
   }
@@ -287,14 +260,9 @@ fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(FILMS, { recursive: true });
 let failed = false;
 for (const name of names) {
-  const { view, map, steps = 240, out, room, ready = READY, paint = PAINT, film, ...set } = ALL[name];
-  const { targetId } = await ask('Target.createTarget', { url: 'about:blank' });
-  const { sessionId } = await ask('Target.attachToTarget', { targetId, flatten: true });
-  const run = async (what, given) => {
-    const { result, exceptionDetails, error } = await ask('Runtime.evaluate', { expression: `(${what})(${JSON.stringify(given)})`, awaitPromise: true, returnByValue: true }, sessionId);
-    if (!result || exceptionDetails) throw new Error(exceptionDetails?.exception?.description ?? error?.message ?? 'no answer');
-    return result.value;
-  };
+  const { view, map, steps = 240, out, into = OUT, room, ready = READY, paint = PAINT, film, ...set } = ALL[name];
+  const page = await chrome.page();
+  const { run } = page;
   const own = `${PROPS}${map}${ready}${LENS}${room}${MATERIALS.replace('Mat look(', 'Mat look0(')}${paint}${MORE}${TRACE}`;
   const wrong = await run(open, { light: `${HEAD}#define SPP 4\n#define STEPS ${steps}\n${PARTS}${room ? own : map + MAIN}`, ...FINISH });
   if (wrong) { failed = true; console.error(`${name} failed: ${wrong}`); continue; }
@@ -306,7 +274,7 @@ for (const name of names) {
     const { files, touches } = await run(render, { view, sizes, set: room && { ...set, ...more } });
     const kept = Object.entries(files).map(([kind, picture]) => {
       const body = Buffer.from(picture, 'base64');
-      fs.writeFileSync(path.join(OUT, `${file}${kind}.${set.type === 'image/png' ? 'png' : 'webp'}`), body);
+      fs.writeFileSync(path.join(DRAFT ?? into, `${file}${kind}.${set.type === 'image/png' ? 'png' : 'webp'}`), body);
       return `${Math.round(body.length / 1024)} KB`;
     });
     console.log(`${file}: ${kept.join(', ')}${touches ? ' (too large for the studio, part of it is cut off)' : ''}`);
@@ -318,11 +286,7 @@ for (const name of names) {
     await take({ time: film.still }, name);
     if (!process.env.STILL) console.log(await makeFilm(name, film, (more) => run(render, { set: { ...set, ...more } })));
   } else if (!set.frames) await take({}, name);
-  await ask('Target.closeTarget', { targetId });
+  await page.close();
 }
-socket.close();
-const ended = new Promise((done) => chrome.on('exit', done));
-chrome.kill();
-await ended;
-fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+await chrome.close();
 process.exit(failed ? 1 : 0);

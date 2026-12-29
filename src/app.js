@@ -280,6 +280,7 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       visits: all,
       rating: ratingOf(clinic, all),
       map: store.read('map', null),
+      shared: store.read('share', null),
       pushKey: pushKeys(store).publicKey,
       base,
       folder: path.basename(dataDir),
@@ -788,6 +789,7 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       return map ? send(req, res, 200, TYPES['.svg'], pages.mapSheet(map), { 'Cache-Control': 'public, max-age=31536000, immutable' }) : send(req, res, 404, 'text/plain; charset=utf-8', 'Not found');
     }
     if (/^\/photo\/d\d{1,3}-[a-f0-9]{8}\.jpg$/.test(pathname)) return file(req, res, path.join(dataDir, 'photos', pathname.slice(7)), true);
+    if (/^\/share-(mr|hi|en)\.jpg$/.test(pathname)) return file(req, res, path.join(dataDir, pathname.slice(1)), true);
     if (pathname === '/manifest.webmanifest') return manifest(req, res, url.searchParams.get('lang'));
     if (pathname === '/robots.txt') return send(req, res, 200, 'text/plain; charset=utf-8', robotsText(clinicNow()));
     if (pathname === '/sitemap.xml' && isLive(clinicNow())) return send(req, res, 200, 'application/xml; charset=utf-8', siteMap(clinicNow(), loadRates(store).at(-1)));

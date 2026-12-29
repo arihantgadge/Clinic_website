@@ -13,6 +13,8 @@ clinics/doshi/*
 !clinics/doshi/clinic.json
 !clinics/doshi/map.json
 !clinics/doshi/rates.json
+!clinics/doshi/share.json
+!clinics/doshi/share-*.jpg
 
 # Notes for the visit to a clinic.
 docs/visit-sheet.*

@@ -47,6 +47,9 @@ function main([folder, name, phone, doctor, area]) {
   Next, signed in as the doctor:
   1. Settings: the names in Marathi and Hindi, the address, the timings, the dentists.
   2. Rate list: the clinic's own rates.
+
+  When the names are right, this makes the picture that WhatsApp shows beside a link to the website:
+  node tools/share.js ${folder}
 `);
   return null;
 }

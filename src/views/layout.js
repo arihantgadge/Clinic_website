@@ -1,11 +1,11 @@
-import { foundLines } from '../found.js';
+import { foundLines, sharedLines } from '../found.js';
 import { LANG_NAMES, LANG_SHORT, LANGS, minuteOfDay } from '../format.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
 import { instagramAddress, waLink } from '../messages.js';
 import { opensBooking } from '../slots.js';
 import { fill } from '../text.js';
-import { iconLink } from './pictures.js';
+import { iconLink, sharedLink } from './pictures.js';
 
 export const tel = (phone) => `tel:+91${phone.replace(/\D/g, '').replace(/^0/, '')}`;
 export const go = (name = 'right') => html`<span class="go">${icon(name)}</span>`;
@@ -49,7 +49,8 @@ const languageLinks = ({ lang, path, t, query }) => html`
 
 // The page shell shared by every screen. The wire is placed by site.js, so the first picture of a page waits for it.
 // found: search engines may show the page. Only a public page of a clinic that is live sets it.
-export function shell({ lang, title, description, body, css, js = [], bodyClass = '', htmlClass = '', head = '', theme = '#ffffff', found = false }) {
+// shared: the words an app shows beside a link to the page, when they are not the description.
+export function shell({ lang, title, description, shared = description, body, css, js = [], bodyClass = '', htmlClass = '', head = '', theme = '#ffffff', found = false }) {
   return `<!doctype html>${html`
 <html lang="${lang}" class="${htmlClass}">
 <head>
@@ -60,7 +61,7 @@ export function shell({ lang, title, description, body, css, js = [], bodyClass 
 ${!found && html`<meta name="robots" content="noindex, nofollow">
 `}<meta property="og:type" content="website">
 <meta property="og:title" content="${title}">
-<meta property="og:description" content="${description}">
+<meta property="og:description" content="${shared}">
 <meta name="theme-color" content="${theme}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 ${head}<link rel="preload" href="/fonts/poppins-500.woff2" as="font" type="font/woff2" crossorigin>
@@ -112,19 +113,22 @@ export function publicPage(ctx, { title, name, description, current, body, js = 
   const text = (key) => (key === 'home' ? t.nav.home : t.nav[key]);
   // The door for patients, staff and doctors. Whoever has signed in goes straight to their own pages.
   const [doorTo, doorName] = ctx.who ? ['/staff/today', t.signIn.area] : ctx.account ? ['/me', t.nav.mine] : ['/sign-in', t.signIn.title];
-  const known = foundLines(ctx, iconLink(false));
+  const found = !hidden && foundLines(ctx, iconLink(false));
+  const about = description ?? fill(t.about, { name: clinic.fullName[lang], area: clinic.area[lang] });
   return shell({
     lang,
     title,
-    found: known?.found && !hidden,
-    description: description ?? fill(t.about, { name: clinic.fullName[lang], area: clinic.area[lang] }),
+    found: Boolean(found),
+    description: about,
+    // Whoever gets the link of a demo reads that first.
+    shared: clinic.demo ? `${clinic.sample === true ? t.sampleNote : t.demoNote} ${about}` : about,
     css: ['base', 'frame', 'site', ...css],
     js: ['site', ...js],
     bodyClass: `${look} ${home ? 'at-home' : 'inside'} ${rail ? 'rail-page' : ''}`,
     theme: '#dcf3f0',
     head: html`<link rel="manifest" href="/manifest.webmanifest?lang=${lang}">
 <link rel="apple-touch-icon" href="${iconLink(true)}">
-${!hidden && known?.shared}`,
+${sharedLines(ctx, sharedLink(ctx))}${found}`,
     body: html`
 <a class="skip title-4" href="#main">${t.skip}</a>
 ${note && html`<p class="demo caption-5">${note}</p>`}

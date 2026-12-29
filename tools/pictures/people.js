@@ -2,7 +2,7 @@
 // Two more stand beside the reviews and beside Instagram.
 import { NO_ROOM } from './sets.js';
 
-const FACE = `
+export const FACE = `
 #define CHEEK 45.
 #define BIB 46.
 #define CORAL 47.
@@ -30,13 +30,13 @@ float heart(vec2 p){
 float thick(float flat_,float z,float h,float r){ vec2 w=vec2(flat_+r,abs(z)-h+r); return min(max(w.x,w.y),0.)+length(max(w,0.))-r; }
 vec3 turned(vec3 p){ p.y-=.04; p.xz*=rot(.30); p/=1.22; return p; }
 `;
-const paint = `void paint(float m,vec3 p,inout Mat k){
+export const facePaint = `void paint(float m,vec3 p,inout Mat k){
   if(m==CHEEK) k=Mat(vec3(.96,.50,.42),1.,0.,.03,.3,vec3(0.));
   if(m==BIB) k=Mat(vec3(.97,.52,.38),1.,0.,.03,.35,vec3(0.));
   if(m==SUN) k=Mat(vec3(1.,.62,.08),1.,0.,.05,.22,vec3(0.));
   if(m==CORAL) k=Mat(vec3(.96,.30,.30),1.,0.,.04,.22,vec3(0.));
 }`;
-const scene = (map) => ({ width: 1200, height: 1200, passes: 100, out: [[560, 560, 0.88], [160, 160, 0.92]], room: NO_ROOM, from: [0, 1.0, 9], to: [0, 0.02, 0], lens: 0.185, focus: 8.4, open: 0.01, paint, map: FACE + map });
+const scene = (map) => ({ width: 1200, height: 1200, passes: 100, out: [[560, 560, 0.88], [160, 160, 0.92]], room: NO_ROOM, from: [0, 1.0, 9], to: [0, 0.02, 0], lens: 0.185, focus: 8.4, open: 0.01, paint: facePaint, map: FACE + map });
 
 export const PEOPLE = {
   // With a bib, and the ticket with the number.
