@@ -8,7 +8,7 @@ import * as visits from '../src/visits.js';
 
 const CLINIC = {
   hours: { sessions: [['10:00', '13:00'], ['17:00', '21:00']], closed: [0], holidays: ['2026-12-29'] },
-  doctors: [{ id: 'umal' }, { id: 'asha', off: [1] }],
+  doctors: [{ id: 'meera' }, { id: 'asha', off: [1] }],
   booking: { step: 30, notice: 45, ahead: 30 },
 };
 const at = (day, time) => instantOf(day, minutesOf(time));
@@ -48,7 +48,7 @@ test('times that are closed, past, too soon or too far cannot be booked', () => 
 
 test('a long treatment needs two times in a row', () => {
   const { store, book } = setup();
-  const doctor = 'umal';
+  const doctor = 'meera';
   book(MONDAY, '11:30', { doctor });
   const free = timesOn(CLINIC, visits.loadVisits(store), { day: MONDAY, minutes: 60, doctor, now }).filter((slot) => slot.doctors.length).map((slot) => slot.time);
   assert.deepEqual(free.slice(0, 3), [600, 630, 720]);
@@ -62,7 +62,7 @@ test('names and mobile numbers are checked, and one phone cannot fill the day', 
   assert.deepEqual(book(MONDAY, '11:00', { name: ' ', phone: '12345' }).errors, { name: 'name', phone: 'phone' });
   assert.equal(visits.mobile('+91 98765-43210'), '9876543210');
   assert.equal(visits.mobile('०९८७६५ ४३२१०'), '9876543210');
-  assert.equal(visits.mobile('0240 2338498'), null);
+  assert.equal(visits.mobile('0240 2000000'), null);
   const phone = '9000000001';
   const same = book(MONDAY, '10:00', { phone, name: 'Asha' }).visit;
   assert.equal(book(MONDAY, '10:00', { phone, name: 'Asha' }).visit.code, same.code); // The same tap twice.
@@ -72,11 +72,11 @@ test('names and mobile numbers are checked, and one phone cannot fill the day', 
 
 test('a visit can be moved and cancelled, and its old time is free again', () => {
   const { store, book } = setup();
-  const { visit } = book(MONDAY, '11:00', { doctor: 'umal' });
+  const { visit } = book(MONDAY, '11:00', { doctor: 'meera' });
   const by = { now, by: 'site' };
   const moved = visits.move(store, CLINIC, visit, { day: MONDAY, time: 1020 }, by).visit;
   assert.deepEqual([moved.time, moved.moves, moved.status], [1020, 1, 'booked']);
-  assert.ok(book(MONDAY, '11:00', { doctor: 'umal' }).visit);
+  assert.ok(book(MONDAY, '11:00', { doctor: 'meera' }).visit);
   assert.deepEqual(visits.move(store, CLINIC, moved, { day: MONDAY, time: 660 }, by), { error: 'taken' });
   // Its own time does not stand in its way.
   assert.equal(visits.move(store, CLINIC, moved, { day: MONDAY, time: 1050 }, by).visit.time, 1050);
@@ -87,7 +87,7 @@ test('a visit can be moved and cancelled, and its old time is free again', () =>
 
 test('a cancelled time is offered down the waiting list, one person at a time', () => {
   const { store, book } = setup();
-  const doctor = 'umal';
+  const doctor = 'meera';
   const early = book(MONDAY, '11:00', { doctor }).visit;
   const evening = book('2026-12-30', '18:00', { doctor, earlier: true, part: 'evening' }).visit;
   const second = book('2026-12-30', '19:00', { doctor, earlier: true }, new Date(now.getTime() + 60_000)).visit;
@@ -116,7 +116,7 @@ test('a cancelled time is offered down the waiting list, one person at a time', 
 
 test('taking an earlier time frees the later one for the next person', () => {
   const { store, book } = setup();
-  const doctor = 'umal';
+  const doctor = 'meera';
   const first = book(MONDAY, '10:00', { doctor }).visit;
   const second = book('2026-12-30', '10:00', { doctor, earlier: true }).visit;
   const third = book('2026-12-31', '10:00', { doctor, earlier: true }, new Date(now.getTime() + 1000)).visit;
@@ -143,7 +143,7 @@ test('ratings come only from people who came', () => {
 
 test('the next free time is found, and old names are erased', () => {
   const { store, book } = setup();
-  assert.deepEqual(nextFree(CLINIC, [], { minutes: 30, now }), { day: SATURDAY, time: 660, doctor: 'umal' });
+  assert.deepEqual(nextFree(CLINIC, [], { minutes: 30, now }), { day: SATURDAY, time: 660, doctor: 'meera' });
   assert.equal(nextFree(CLINIC, [], { minutes: 30, now, part: 'evening' }).time, 1020);
   assert.equal(nextFree(CLINIC, [], { minutes: 30, now, before: { day: SATURDAY, time: 660 } }), null);
   const { visit } = book(MONDAY, '11:00');

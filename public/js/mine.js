@@ -43,6 +43,8 @@ if (saved.length) {
     if (next) {
       root.replaceWith(next);
       root = next;
+      // From now on the visits are kept with the PIN, so that signing out leaves nothing on this phone.
+      if (next.matches('[data-account]')) forget();
     }
   } catch {
     root.removeAttribute('aria-busy');

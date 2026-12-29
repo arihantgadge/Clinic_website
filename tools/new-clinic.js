@@ -1,4 +1,4 @@
-// Makes the website of one more clinic. Everything else is filled in by the clinic itself, in its staff area.
+// Makes the website of one more clinic. Everything else is filled in by the clinic itself, on its own website.
 //   node tools/new-clinic.js smile "Smile Dental Clinic" "0240 111 2222" "Dr. Anita Rao" "CIDCO, Chhatrapati Sambhajinagar"
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,9 +42,9 @@ function main([folder, name, phone, doctor, area]) {
   ${name} is ready in clinics/${folder}
 
   Website       http://${folder}.localhost:4321
-  Staff area    http://${folder}.localhost:4321/en/staff   (the PIN will be in clinics/${folder}/staff.json)
+  Sign in       http://${folder}.localhost:4321/en/sign-in   (the first PINs will be in clinics/${folder}/staff.json)
 
-  Next, in the staff area:
+  Next, signed in as the doctor:
   1. Settings: the names in Marathi and Hindi, the address, the timings, the dentists.
   2. Rate list: the clinic's own rates.
 `);

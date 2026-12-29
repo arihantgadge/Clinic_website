@@ -37,9 +37,9 @@ const ask = (host, url, { method = 'GET', body = null, headers = {}, at = port }
   }).on('error', failed);
   request.end(body);
 });
-const pinOf = (slug) => JSON.parse(fs.readFileSync(path.join(dir, slug, 'staff.json'), 'utf8')).pin;
+const pinOf = (slug, role = 'doctor') => JSON.parse(fs.readFileSync(path.join(dir, slug, 'staff.json'), 'utf8')).people.find((one) => one.role === role).pin;
 const form = { 'Content-Type': 'application/x-www-form-urlencoded' };
-const signIn = (host, pin) => ask(host, '/en/staff/sign-in', { method: 'POST', body: `pin=${pin}`, headers: form });
+const signIn = (host, pin, as = 'doctor') => ask(host, '/en/sign-in', { method: 'POST', body: `as=${as}&pin=${pin}`, headers: form });
 
 test('the address decides which clinic a visitor sees', async () => {
   const nameAt = async (host) => /<title>[^<]*?(First|Second|Third) Dental/.exec((await ask(host, '/en/')).text)?.[1];
@@ -59,18 +59,18 @@ test('a booking and a sign in at one clinic mean nothing at another', async () =
   assert.equal((await ask('three.localhost', booked.headers.location)).status, 404);
   assert.ok(!fs.existsSync(path.join(dir, 'three', 'visits-2026-12.json')));
 
-  await ask('two.localhost', '/en/staff');
-  await ask('three.localhost', '/en/staff');
+  await ask('two.localhost', '/en/sign-in');
+  await ask('three.localhost', '/en/sign-in');
   assert.notEqual(pinOf('two'), pinOf('three'));
   assert.equal((await signIn('three.localhost', pinOf('two'))).status, 401);
   const cookie = (await signIn('two.localhost', pinOf('two'))).headers['set-cookie'][0].split(';')[0];
   assert.match((await ask('two.localhost', '/en/staff/today?on=2026-12-28', { headers: { cookie } })).text, /Asha Patil/);
-  assert.equal((await ask('three.localhost', '/en/staff/today', { headers: { cookie } })).headers.location, '/en/staff');
+  assert.equal((await ask('three.localhost', '/en/staff/today', { headers: { cookie } })).headers.location, '/en/sign-in?as=staff');
 });
 
-test('on a host such as Railway: what it says about the visitor is believed, and the PIN is the one it was given', async (t) => {
-  const PIN = '24681357';
-  const hosted = createSite({ clinicsDir: dir, main: 'three', online: true, pin: PIN, clock: () => now });
+test('on a host such as Railway: what it says about the visitor is believed, and the PINs are those it was given', async (t) => {
+  const [PIN, DESK] = ['24681357', '97531864'];
+  const hosted = createSite({ clinicsDir: dir, main: 'three', online: true, pins: { doctor: PIN, staff: DESK }, clock: () => now });
   const door = http.createServer(hosted.handle);
   await new Promise((done) => door.listen(0, '127.0.0.1', done));
   t.after(() => { hosted.close(); door.closeAllConnections(); door.close(); });
@@ -79,15 +79,20 @@ test('on a host such as Railway: what it says about the visitor is believed, and
     at: door.address().port, ...more,
     headers: { 'x-forwarded-host': name, 'x-forwarded-proto': 'https', 'x-real-ip': visitor, 'x-forwarded-for': '198.51.100.1', origin: `https://${name}`, ...headers },
   });
-  const signInFrom = (visitor, pin, more) => visit(visitor, '/en/staff/sign-in', { method: 'POST', body: `pin=${pin}`, headers: form, ...more });
+  const signInFrom = (visitor, pin, { as = 'doctor', ...more } = {}) => visit(visitor, '/en/sign-in', { method: 'POST', body: `as=${as}&pin=${pin}`, headers: form, ...more });
 
-  assert.match((await ask('three.localhost', '/en/staff')).text, /clinics\/three\/staff\.json/, 'on the clinic’s own computer the page says where the PIN is');
-  assert.doesNotMatch((await visit('203.0.113.1', '/en/staff')).text, /staff\.json/, 'on a host nobody can open that file');
+  assert.match((await ask('three.localhost', '/en/sign-in')).text, /clinics\/three\/staff\.json/, 'on the clinic’s own computer the page says where the PIN is');
+  assert.doesNotMatch((await visit('203.0.113.1', '/en/sign-in')).text, /staff\.json/, 'on a host nobody can open that file');
   assert.equal((await signInFrom('203.0.113.1', pinOf('three'))).status, 401);
   const good = await signInFrom('203.0.113.1', PIN);
   assert.equal(good.status, 303);
   assert.match(good.headers['set-cookie'][0], /; Secure$/);
   assert.equal((await signInFrom('203.0.113.1', PIN, { name: 'www.second-dental.example' })).status, 401, 'another clinic there keeps its own');
+  // The PIN of the staff opens the desk and nothing of the doctors.
+  assert.equal((await signInFrom('203.0.113.1', DESK)).status, 401);
+  const desk = { cookie: (await signInFrom('203.0.113.1', DESK, { as: 'staff' })).headers['set-cookie'][0].split(';')[0] };
+  assert.equal((await visit('203.0.113.1', '/en/staff/today', { headers: desk })).status, 200);
+  assert.equal((await visit('203.0.113.1', '/en/staff/settings', { headers: desk })).status, 403);
 
   for (let i = 0; i < 5; i++) await signInFrom('203.0.113.2', '000000');
   assert.equal((await signInFrom('203.0.113.2', PIN)).status, 429, 'five wrong ones lock this visitor out');
@@ -99,16 +104,35 @@ test('on a host such as Railway: what it says about the visitor is believed, and
   assert.deepEqual([...new Set(links)], ['https://sample.up.example.app'], 'links in messages lead to the address visitors know');
 });
 
+test('the keys of WhatsApp can come from the host. Only the main clinic uses them, and its messages go out by themselves', async (t) => {
+  const sent = [];
+  const keys = { token: 'test-token', phoneId: '1234', secret: 'test-secret', verify: 'test-word', automatic: true };
+  const fetcher = async (url, { body }) => { const { to, template } = JSON.parse(body); sent.push(`${template?.name} ${to}`); return new Response('{}'); };
+  const hosted = createSite({ clinicsDir: dir, main: 'three', online: true, whatsappKeys: keys, fetcher, clock: () => now });
+  const door = http.createServer(hosted.handle);
+  await new Promise((done) => door.listen(0, '127.0.0.1', done));
+  t.after(() => { hosted.close(); door.closeAllConnections(); door.close(); });
+  const bookAt = (name, phone) => ask('10.0.0.7:8080', '/en/book', {
+    at: door.address().port, method: 'POST', body: `do=book&name=Usha+More&phone=${phone}&on=2026-12-29&at=660`,
+    headers: { ...form, 'x-forwarded-host': name, 'x-forwarded-proto': 'https', origin: `https://${name}` },
+  });
+  assert.equal((await bookAt('www.second-dental.example', '9876543298')).status, 303);
+  assert.equal((await bookAt('sample.up.example.app', '9876543299')).status, 303);
+  await hosted.tick();
+  assert.ok(sent.includes('clinic_booked +919876543299'));
+  assert.ok(!sent.join().includes('9876543298'), 'another clinic sends nothing from this number');
+});
+
 test('the way a host starts it: open to other machines, and a PIN that is none stops it at once', async (t) => {
   const cwd = path.join(import.meta.dirname, '..');
   const [program, ...words] = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts.start.split(' ');
   assert.equal(program, 'node');
-  const { STAFF_PIN, ...mine } = process.env;
+  const { STAFF_PIN, DOCTOR_PIN, ...mine } = process.env;
   const env = { ...mine, PORT: '0', CLINICS_DIR: dir, CLINIC: 'one' };
-  for (const pin of ['12345', 'open sesame']) {
-    const { status, stderr } = spawnSync(process.execPath, words, { cwd, env: { ...env, STAFF_PIN: pin }, encoding: 'utf8' });
-    assert.equal(status, 1, pin);
-    assert.match(stderr, /STAFF_PIN/);
+  for (const pins of [{ STAFF_PIN: '12345' }, { DOCTOR_PIN: 'open sesame' }, { DOCTOR_PIN: '24681357', STAFF_PIN: '24681357' }]) {
+    const { status, stderr } = spawnSync(process.execPath, words, { cwd, env: { ...env, ...pins }, encoding: 'utf8' });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, new RegExp(Object.keys(pins)[0]));
   }
   const running = spawn(process.execPath, words, { cwd, env });
   t.after(() => running.kill());
@@ -151,7 +175,7 @@ test('an address that is no address gets an answer', async () => {
 test('the tool makes one more clinic, and never touches one that is there', () => {
   const env = { ...process.env, CLINICS_DIR: dir };
   const made = execFileSync(process.execPath, [TOOL, 'smile-dental', 'Smile Dental', '0240 333 4444', 'Dr. Rao', 'CIDCO, City'], { env, encoding: 'utf8' });
-  assert.match(made, /http:\/\/smile-dental\.localhost:4321\/en\/staff/);
+  assert.match(made, /http:\/\/smile-dental\.localhost:4321\/en\/sign-in/);
   const file = path.join(dir, 'smile-dental', 'clinic.json');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).phones[0], '0240 333 4444');
   const before_ = fs.readFileSync(file, 'utf8');

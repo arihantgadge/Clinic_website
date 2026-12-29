@@ -1,6 +1,6 @@
 // Lets a phone keep the website as an app: pictures and letters load at once, a page without internet says so,
 // and an alert can arrive while the app is closed. Pages always come fresh from the clinic.
-const KEPT = 'clinic-4';
+const KEPT = 'clinic-5';
 const LANGS = ['mr', 'hi', 'en'];
 const FIRST = LANGS.map((lang) => `/${lang}/offline`);
 

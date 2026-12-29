@@ -1,4 +1,5 @@
 // The screens staff use, plus the waiting room screen.
+import { mayOpen } from '../auth.js';
 import { clockText, dateText, daysText, LANG_NAMES, LANG_SHORT, LANGS, num, rateText, sessionText } from '../format.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
@@ -20,12 +21,18 @@ const AREAS = [
   { icon: 'rupee', pages: ['rates', 'history', 'board'] },
   { icon: 'star', pages: ['ratings', 'complaints'] },
   { icon: 'chart', pages: ['report'] },
-  { icon: 'gear', pages: ['settings'] },
+  { icon: 'gear', pages: ['settings', 'people'] },
 ];
-const ICONS = { trial: 'tap', assistant: 'robot', day: 'files', history: 'history', board: 'printer', complaints: 'chat', new: 'calendarAdd', more: 'list' };
+const ICONS = { trial: 'tap', assistant: 'robot', day: 'files', history: 'history', board: 'printer', complaints: 'chat', people: 'users', new: 'calendarAdd', more: 'list' };
 const iconOf = (page) => ICONS[page] ?? AREAS.find(({ pages }) => pages[0] === page).icon;
 // The menu at the bottom of a phone. Everything else is one tap further, under "More".
 const DOCK = ['today', 'queue', 'new', 'messages', 'more'];
+
+// Each person sees only what they may open.
+const areasOf = ({ who, clinic }) => AREAS.map((area) => ({ ...area, pages: area.pages.filter((page) => mayOpen(who, page, clinic)) })).filter(({ pages }) => pages.length);
+// Who is signed in, with the name in the language of the page.
+const personOf = ({ who, clinic, lang, t }) => ({ name: clinic.doctors.find(({ id }) => who.role === 'doctor' && id === who.id)?.name[lang] ?? who.name ?? t.staff.people.desk, role: t.signIn.roles[who.role] });
+const whoCard = (ctx) => { const { name, role } = personOf(ctx); return html`<p class="who-here">${picture(`who-${ctx.who.role}`, true)}<span><span class="line title-4">${name}</span><span class="line caption-5 quiet">${role}</span></span></p>`; };
 
 // Messages waiting to be sent, and patients waiting for an answer.
 const waitingFor = ({ due = [], chats = {}, automatic, failed }) =>
@@ -33,22 +40,23 @@ const waitingFor = ({ due = [], chats = {}, automatic, failed }) =>
 
 const languages = ({ lang, path, t, query = '' }) => html`
   <nav class="langs title-4" aria-label="${t.language}">
-    ${LANGS.map((code) => html`<a href="/${code}${path.replace('/sign-in', '')}${query}" lang="${code}" aria-label="${LANG_NAMES[code]}" ${mark(code === lang, 'true')}>${LANG_SHORT[code]}</a>`)}
+    ${LANGS.map((code) => html`<a href="/${code}${path}${query}" lang="${code}" aria-label="${LANG_NAMES[code]}" ${mark(code === lang, 'true')}>${LANG_SHORT[code]}</a>`)}
   </nav>`;
 
-export function staffPage(ctx, { title, current, body, js = [], css = [], bare = false }) {
+export function staffPage(ctx, { title, current, body, js = [], css = [] }) {
   const { lang, t, clinic } = ctx;
   const { nav } = t.staff;
-  const area = AREAS.find(({ pages, also = [] }) => [...pages, ...also].includes(current));
+  const areas = areasOf(ctx);
+  const area = areas.find(({ pages, also = [] }) => [...pages, ...also].includes(current));
   const badge = (page) => { const n = page === 'messages' ? waitingFor(ctx) : 0; return n > 0 && html`<b class="badge caption-3">${num(n, lang)}</b>`; };
   const live = (page) => page === 'queue' && ctx.queue.running && html`<i class="live-dot" aria-hidden="true"></i>`;
   const here = (page) => (page === current ? 'page' : 'true');
   const [first] = area?.pages ?? [];
   const docked = current === 'new' ? 'new' : DOCK.includes(first) ? first : 'more';
   const brand = html`
-  <a class="brand" href="/${lang}/${bare ? '' : 'staff'}">
+  <a class="brand" href="/${lang}/staff">
     <span class="brand-mark">${icon('toothOn')}</span>
-    <span class="brand-name"><span class="caption-2 quiet">${t.staff.area}</span><span class="title-3">${clinic.name[lang]}</span></span>
+    <span class="brand-name"><span class="caption-2 quiet">${t.signIn.roles[ctx.who.role]}</span><span class="title-3">${clinic.name[lang]}</span></span>
   </a>`;
   return shell({
     lang,
@@ -57,21 +65,21 @@ export function staffPage(ctx, { title, current, body, js = [], css = [], bare =
     css: ['base', 'frame', 'staff', ...css],
     js: ['fresh', ...js],
     theme: '#dcf3f0',
-    bodyClass: `staff ${bare ? 'at-door' : ''}`,
+    bodyClass: 'staff',
     body: html`
 <a class="skip title-4" href="#main">${t.skip}</a>
 ${clinic.demo && html`<p class="demo caption-5 no-print">${demoNote(ctx)}</p>`}
 <div class="desk-frame">
 <header class="side no-print">
   ${brand}
-  ${!bare && html`
   <nav class="side-nav title-4" aria-label="${t.staff.area}">
-    ${AREAS.map(({ icon: name, pages }) => html`<a href="/${lang}/staff/${pages[0]}" ${mark(area?.pages === pages, here(pages[0]))}>${icon(name)}<span>${nav[pages[0]]}</span>${badge(pages[0])}${live(pages[0])}</a>`)}
+    ${areas.map(({ icon: name, pages }) => html`<a href="/${lang}/staff/${pages[0]}" ${mark(area?.icon === name, here(pages[0]))}>${icon(name)}<span>${nav[pages[0]]}</span>${badge(pages[0])}${live(pages[0])}</a>`)}
   </nav>
   <div class="side-foot title-4">
+    ${whoCard(ctx)}
     <a href="/${lang}/" target="_blank">${icon('screen')}<span>${t.staff.website}</span></a>
     <form method="post" action="/${lang}/staff/sign-out"><button>${icon('leave')}<span>${t.staff.signOut}</span></button></form>
-  </div>`}
+  </div>
   ${languages(ctx)}
 </header>
 <main id="main" class="desk-wrap" tabindex="-1">
@@ -79,10 +87,9 @@ ${clinic.demo && html`<p class="demo caption-5 no-print">${demoNote(ctx)}</p>`}
   ${body}
 </main>
 </div>
-${!bare && html`
 <nav class="dock title-5 no-print" aria-label="${t.menu}">
   ${DOCK.map((page) => html`<a class="${page === 'new' ? 'dock-book' : ''}" href="/${lang}/staff/${page}" ${mark(page === docked, here(page))}><span class="dock-icon">${icon(iconOf(page))}${badge(page)}${live(page)}</span><span>${page === 'queue' ? t.nav.queue : nav[page]}</span></a>`)}
-</nav>`}`,
+</nav>`,
   });
 }
 
@@ -96,12 +103,13 @@ export const emptyCard = (name, title, body, action = '') => html`
 export function morePage(ctx) {
   const { lang, t } = ctx;
   const { nav } = t.staff;
-  const rows = AREAS.flatMap(({ pages }) => pages).filter((page) => !DOCK.includes(page));
+  const rows = areasOf(ctx).flatMap(({ pages }) => pages).filter((page) => !DOCK.includes(page));
   return staffPage(ctx, {
     title: t.staff.more.title,
     current: 'more',
     body: html`
 ${heading(t.staff.more.title)}
+${whoCard(ctx)}
 <ul class="card rows title-3">
   ${rows.map((page) => html`<li><a href="/${lang}/staff/${page}"><span class="quick-icon">${icon(iconOf(page))}</span>${nav[page]}${icon('caretRight')}</a></li>`)}
 </ul>
@@ -112,27 +120,16 @@ ${heading(t.staff.more.title)}
   });
 }
 
-export function signInPage(ctx, { wrong, wait, empty } = {}) {
-  const { lang, t, clinic, folder, pinInFile } = ctx;
-  const words = t.staff.signIn;
-  let error = '';
-  if (wait) error = fill(words.wait, { n: num(wait, lang) });
-  else if (empty) error = words.empty;
-  else if (wrong) error = words.wrong;
+// Staff who follow a link to a page for doctors.
+export function closedPage(ctx) {
+  const { lang, t } = ctx;
+  const words = t.staff.people;
   return staffPage(ctx, {
-    title: words.title,
-    bare: true,
+    title: words.closed,
+    current: null,
     body: html`
-<form class="card sign-in" method="post" action="/${lang}/staff/sign-in">
-  <img src="${pictureLink('welcome')}" width="480" height="480" alt="">
-  <h1 class="heading-4">${words.title}</h1>
-  <label class="field title-4">${words.pin}
-    <input class="input heading-5" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required autofocus ${error ? raw('aria-invalid="true" aria-describedby="error"') : ''}>
-  </label>
-  ${error && html`<p class="field-error caption-1" id="error" role="alert">${error}</p>`}
-  <button class="btn btn-go btn-main button-md"><span>${words.button}</span>${go()}</button>
-  ${clinic.demo && pinInFile && html`<p class="caption-2 quiet">${fill(words.help, { folder })}</p>`}
-</form>`,
+<div class="card empty">${picture('who-doctor', true, '9rem')}<h1 class="title-1">${words.closed}</h1><p class="body-3 quiet">${words.closedBody}</p>
+  <div class="actions"><a class="btn btn-main button-md" href="/${lang}/staff/today">${t.staff.nav.today}</a><a class="btn btn-line button-md" href="/${lang}/sign-in?as=doctor">${words.asDoctor}</a></div></div>`,
   });
 }
 
@@ -419,7 +416,7 @@ export function deskPage(ctx, state) {
   <h1 class="hidden-text">${words.title}</h1>
   <p class="toast title-3" data-message role="status" hidden></p>
   <form class="card start" data-start hidden novalidate>
-    <span class="tile">${picture('consultation', true)}</span>
+    <span class="tile">${picture('consultation', true, '10rem')}</span>
     <h2 class="heading-4">${words.start}</h2>
     <p class="body-3 quiet">${words.startBody}</p>
     <label class="field title-4">${words.place}<input class="input title-3" name="place" maxlength="60" value="${clinic.name[lang]}"></label>
@@ -451,6 +448,11 @@ export function deskPage(ctx, state) {
           <h2 class="heading-6">${words.waiting} <span class="chip caption-1" data-count></span></h2>
           <ol class="line-list" data-waiting></ol>
           <p class="body-6 quiet" data-nobody hidden>${words.nobody}</p>
+        </div>
+        <div class="card line-card" data-coming-box hidden>
+          <h2 class="heading-6">${words.coming} <span class="chip caption-1" data-coming-count></span></h2>
+          <ol class="line-list" data-coming></ol>
+          <a class="text-link title-4" href="/${lang}/staff/today">${words.wholeDay}${icon('caretRight')}</a>
         </div>
         <div class="card line-card" data-absent-box hidden><h2 class="heading-6">${words.missed}</h2><ol class="line-list" data-absent></ol></div>
         <details class="card fold-card">

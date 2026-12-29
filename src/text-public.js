@@ -13,6 +13,12 @@ export const PUBLIC_TEXT = {
     'नमूना क्लिनिक। नाम, दरें, विज़िट और रेटिंग केवल दिखाने के लिए हैं।',
     'Sample clinic. The names, rates, visits and ratings are made up to show how it works.',
   ],
+  // A real clinic whose visits and queue are made up for now.
+  visitsNote: [
+    'चर्चेसाठी नमुना, क्लिनिकची अधिकृत वेबसाइट नाही. भेटी आणि टोकन फक्त दाखवण्यासाठी आहेत.',
+    'चर्चा के लिए नमूना, क्लिनिक की आधिकारिक वेबसाइट नहीं। विज़िट और टोकन केवल दिखाने के लिए हैं।',
+    'Demo for discussion, not the clinic’s official website. Visits and tokens are made up.',
+  ],
   skip: ['मुख्य मजकुराकडे जा', 'मुख्य सामग्री पर जाएँ', 'Skip to main content'],
   language: ['भाषा', 'भाषा', 'Language'],
   menu: ['मेनू', 'मेनू', 'Menu'],
@@ -46,7 +52,6 @@ export const PUBLIC_TEXT = {
     ],
     nextFree: ['पुढची मोकळी वेळ', 'अगला खाली समय', 'Next free time'],
     noFree: ['फोनवर वेळ विचारा', 'फ़ोन पर समय पूछें', 'Ask for a time by phone'],
-    more: ['खाली पहा', 'नीचे देखें', 'Scroll for more'],
     rating: ['{n} रुग्णांचे रेटिंग', '{n} मरीज़ों की रेटिंग', '{n} patient ratings'],
   },
 
@@ -90,11 +95,21 @@ export const PUBLIC_TEXT = {
       'दिन के खाली समय यहाँ लाइव दिखते हैं। जो समय ठीक लगे, चुनें।',
       'The free times of the day appear here as they are. Choose the one that suits you.',
     ],
-    booked: ['आजच्या भेटी', 'आज की विज़िट', 'Today’s visits'],
-    full: ['{n}% भरले', '{n}% भरा', '{n}% booked'],
-    visits: ['भेटी ठरल्या', 'विज़िट तय', 'visits booked'],
-    each: ['मिनिटे प्रत्येकी', 'मिनट हर एक', 'minutes each'],
-    hour: ['{time}: {n} पैकी {free} मोकळ्या', '{time}: {n} में से {free} खाली', '{time}: {free} of {n} free'],
+    // The card of the day. Every bar is one time.
+    card: {
+      booked: ['आजच्या भेटी', 'आज की विज़िट', 'Today’s visits'],
+      share: ['{n}% भरले', '{n}% भरा', '{n}% booked'],
+      visits: ['भेटी ठरल्या', 'विज़िट तय', 'visits booked'],
+      each: ['मिनिटे प्रत्येकी', 'मिनट हर एक', 'minutes each'],
+      free: ['मोकळी', 'खाली', 'Free'],
+      some: ['काही मोकळी', 'कुछ खाली', 'Some free'],
+      full: ['भरलेली', 'भरा', 'Taken'],
+      with: ['{name} यांची वेळ मोकळी', '{name} का समय खाली', 'Free with {name}'],
+      over: ['वेळ होऊन गेली', 'समय बीत चुका', 'This time has passed'],
+      ask: ['आता फोनवरच विचारा', 'अब फ़ोन पर ही पूछें', 'Too close to book here, please call'],
+      dayFull: ['या दिवशी जागा नाही', 'इस दिन जगह नहीं', 'This day is full'],
+      otherDay: ['दुसरा दिवस पहा', 'दूसरा दिन देखें', 'See another day'],
+    },
   },
 
   updated: ['दरपत्रक {date} रोजी अद्ययावत केले', 'दर सूची {date} को अपडेट की गई', 'Rate list updated on {date}'],
@@ -389,6 +404,12 @@ export const PUBLIC_TEXT = {
 
   find: {
     title: ['क्लिनिक कुठे आणि कधी', 'क्लिनिक कहाँ और कब', 'Where and when'],
+    way: ['रस्ता दाखवा', 'रास्ता दिखाएँ', 'Get directions'],
+    wayNote: [
+      'तुम्ही जिथे आहात तिथपासून क्लिनिकपर्यंतचा रस्ता गूगल मॅप्सवर उघडतो. काहीही टाइप करायचे नाही.',
+      'आप जहाँ हैं वहाँ से क्लिनिक तक का रास्ता गूगल मैप्स पर खुलता है। कुछ भी टाइप नहीं करना है।',
+      'Google Maps opens with the way from where you are. There is nothing to type.',
+    ],
   },
   closing: {
     title: ['तुमची वेळ एका मिनिटात ठरवा', 'एक मिनट में अपना समय तय करें', 'Your visit, booked in a minute'],
@@ -413,7 +434,8 @@ export const PUBLIC_TEXT = {
         'या माहितीतून तुमच्या भेटीचे व्हॉट्सॲप संदेश पाठवतो. संदेश नको असतील तर STOP लिहा.',
         'नाव आणि क्रमांक १३ महिन्यांनी भेटींच्या यादीतून पुसले जातात. आधी पुसायचे असतील तर क्लिनिकला सांगा.',
         'टोकन रांगेत आणि प्रतीक्षा कक्षाच्या स्क्रीनवर फक्त टोकन क्रमांक दिसतात. नाव कधीही दिसत नाही.',
-        'तुमच्या भेटींची यादी तुमच्या फोनच्या ब्राउझरमध्ये राहते. कर्मचारी साइन इन करतात तेव्हा एक कुकी वापरली जाते.',
+        'तुमच्या भेटींची यादी तुमच्या फोनच्या ब्राउझरमध्ये राहते. पिन निवडला तर ती आमच्याकडेही राहते, म्हणजे ती कोणत्याही फोनवर उघडते.',
+        'साइन इन केल्यावर एक कुकी वापरली जाते. ती फक्त तुम्ही साइन इन केले आहे हे लक्षात ठेवते.',
       ],
       [
         'वेबसाइट पढ़ने के लिए कोई निजी जानकारी नहीं देनी पड़ती। यह आप पर नज़र नहीं रखती और दूसरी कंपनियों के टूल इस्तेमाल नहीं करती।',
@@ -421,7 +443,8 @@ export const PUBLIC_TEXT = {
         'इसी जानकारी से आपकी विज़िट के व्हाट्सएप संदेश भेजते हैं। संदेश नहीं चाहिए तो STOP लिखें।',
         'नाम और नंबर 13 महीने बाद विज़िट की सूची से मिटा दिए जाते हैं। पहले मिटाने हों तो क्लिनिक को बताएँ।',
         'टोकन कतार और प्रतीक्षा कक्ष की स्क्रीन पर केवल टोकन नंबर दिखते हैं। नाम कभी नहीं दिखता।',
-        'आपकी विज़िट की सूची आपके फ़ोन के ब्राउज़र में रहती है। कर्मचारी साइन इन करते हैं तब एक कुकी इस्तेमाल होती है।',
+        'आपकी विज़िट की सूची आपके फ़ोन के ब्राउज़र में रहती है। पिन चुनने पर वह हमारे पास भी रहती है, ताकि किसी भी फ़ोन पर खुले।',
+        'साइन इन करने पर एक कुकी इस्तेमाल होती है। वह केवल यह याद रखती है कि आपने साइन इन किया है।',
       ],
       [
         'You give no personal details to read this website. It does not track you and does not load tools from other companies.',
@@ -429,7 +452,8 @@ export const PUBLIC_TEXT = {
         'We use the same details to send WhatsApp messages about your visit. Reply STOP to get no more of them.',
         'Names and numbers are erased from the list of visits after 13 months. Ask the clinic if you want yours erased sooner.',
         'The token queue and the waiting room screen show token numbers only. They never show a name.',
-        'The list of your visits is kept in the browser of your own phone. One cookie is used when staff sign in.',
+        'The list of your visits is kept in the browser of your own phone. If you choose a PIN we keep it too, so that it opens on any phone.',
+        'One cookie is used when you sign in. It only remembers that you are signed in.',
       ],
     ],
   },
@@ -477,7 +501,61 @@ export const PUBLIC_TEXT = {
     title: ['काहीतरी चुकले', 'कुछ गड़बड़ हो गई', 'Something went wrong'],
     body: ['तुमची चूक नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.', 'आपकी गलती नहीं है। थोड़ी देर बाद फिर कोशिश करें।', 'It is not your fault. Please try again in a little while.'],
   },
-  staffLink: ['कर्मचारी साइन इन', 'कर्मचारी साइन इन', 'Staff sign in'],
+
+  // What people say on Google, and Instagram beside it.
+  reviews: {
+    title: ['रुग्ण काय म्हणतात', 'मरीज़ क्या कहते हैं', 'What patients say'],
+    count: ['गूगलवर {n} रिव्ह्यू', 'गूगल पर {n} रिव्यू', '{n} reviews on Google'],
+    short: ['गूगलवर', 'गूगल पर', 'on Google'],
+    of: ['{n} पैकी {stars}', '{n} में से {stars}', '{stars} out of {n}'],
+    at: ['{date} पर्यंत', '{date} तक', 'As of {date}'],
+    topics: ['लोक सर्वात जास्त यावर लिहितात', 'लोग सबसे ज़्यादा इन पर लिखते हैं', 'People write most about'],
+    read: ['गूगलवर वाचा', 'गूगल पर पढ़ें', 'Read on Google'],
+    write: ['रिव्ह्यू लिहा', 'रिव्यू लिखें', 'Write a review'],
+    words: ['रुग्णांचे शब्द', 'मरीज़ों के शब्द', 'In their own words'],
+  },
+  insta: {
+    title: ['इन्स्टाग्रामवर भेटा', 'इंस्टाग्राम पर मिलें', 'Meet us on Instagram'],
+    button: ['फॉलो करा', 'फ़ॉलो करें', 'Follow'],
+  },
+
+  // The door for patients, staff and doctors.
+  signIn: {
+    title: ['साइन इन', 'साइन इन', 'Sign in'],
+    button: ['साइन इन करा', 'साइन इन करें', 'Sign in'],
+    out: ['साइन आउट', 'साइन आउट', 'Sign out'],
+    area: ['क्लिनिक उघडा', 'क्लिनिक खोलें', 'Open the clinic'],
+    who: ['तुम्ही कोण आहात?', 'आप कौन हैं?', 'Who are you?'],
+    pin: ['पिन', 'पिन', 'PIN'],
+    roles: { patient: ['रुग्ण', 'मरीज़', 'Patient'], staff: ['कर्मचारी', 'कर्मचारी', 'Staff'], doctor: ['डॉक्टर', 'डॉक्टर', 'Doctor'] },
+    about: {
+      patient: ['तुमच्या भेटी आणि टोकन', 'आपकी विज़िट और टोकन', 'Your visits and tokens'],
+      staff: ['आजचा दिवस आणि रांग', 'आज का दिन और कतार', 'The day and the queue'],
+      doctor: ['संपूर्ण क्लिनिक', 'पूरा क्लिनिक', 'The whole clinic'],
+    },
+    notes: {
+      patient: ['पहिल्यांदाच? तुमची भेट उघडा आणि तिथे पिन निवडा.', 'पहली बार? अपनी विज़िट खोलें और वहाँ पिन चुनें।', 'First time? Open your visit and choose a PIN there.'],
+      staff: ['पिन डॉक्टर देतात.', 'पिन डॉक्टर देते हैं।', 'The doctor gives you the PIN.'],
+      doctor: ['या पिनने संपूर्ण क्लिनिक उघडते.', 'इस पिन से पूरा क्लिनिक खुलता है।', 'This PIN opens the whole clinic.'],
+    },
+    file: ['पहिले पिन clinics/{folder}/staff.json या फाइलमध्ये आहेत.', 'पहले पिन clinics/{folder}/staff.json फ़ाइल में हैं।', 'The first PINs are in the file clinics/{folder}/staff.json.'],
+    errors: {
+      phone: ['१० अंकी मोबाइल क्रमांक लिहा.', '10 अंकों का मोबाइल नंबर लिखें।', 'Write a mobile number with 10 digits.'],
+      empty: ['पिन टाका.', 'पिन डालें।', 'Enter the PIN.'],
+      wrong: ['पिन बरोबर नाही. पुन्हा प्रयत्न करा.', 'पिन सही नहीं है। फिर कोशिश करें।', 'That PIN is not right. Try again.'],
+      neither: [
+        'क्रमांक आणि पिन जुळत नाहीत. पिन विसरला असाल तर क्लिनिकला सांगा.',
+        'नंबर और पिन मेल नहीं खाते। पिन भूल गए हों तो क्लिनिक को बताएँ।',
+        'The number and the PIN do not match. If you forgot the PIN, tell the clinic.',
+      ],
+      wait: [
+        'चुकीचा पिन अनेक वेळा टाकला. {n} मिनिटे थांबा आणि पुन्हा प्रयत्न करा.',
+        'कई बार गलत पिन डाला गया। {n} मिनट रुककर फिर कोशिश करें।',
+        'Too many wrong tries. Try again in {n} min.',
+      ],
+      busy: ['खूप प्रयत्न झाले. थोड्या वेळाने पुन्हा करा.', 'बहुत कोशिशें हुईं। थोड़ी देर बाद फिर करें।', 'Too many tries. Please wait a little.'],
+    },
+  },
 };
 
 // The words that change when a clinic takes bookings by phone only. Every other sentence stays as it is.

@@ -1,23 +1,23 @@
 // The pages patients read: home, treatments, braces care and the short text pages. Booking and the queue are in visits.js.
+import { EVENING, handsAt, seatsOf, timeSays, timesOf } from '../../public/js/day.js';
 import {
-  addDays, dateText, dayKey, dayName, daysText, dayText, LANGS, minuteOfDay, minuteText, num, onDay, openStatus, rateText, sentenceCase, sessionsOn, sessionText, today, WEEK,
+  addDays, dateText, dayKey, dayName, daysText, dayText, LANGS, minuteText, num, onDay, openStatus, rateText, sentenceCase, sessionsOn, sessionText, today, WEEK,
 } from '../format.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
-import { doctorName, whenText } from '../messages.js';
+import { directionsLink, doctorName, instagramAddress, mapLink, whenText } from '../messages.js';
 import { tokensFromHome } from '../queue.js';
 import { byGroup } from '../rates.js';
 import { starsText } from '../report.js';
-import { fullness, minutesFor, nextFree, opensBooking, stepsOf } from '../slots.js';
+import { dayState, minutesFor, nextFree, opensBooking } from '../slots.js';
 import { fill, text } from '../text.js';
 import { STEPS } from '../treatment-steps.js';
 import { TREATMENTS } from '../treatments.js';
 import { bookButton, bookLink, callButton, confirmChip, go, instagramLink, mark, publicPage, shell, tel, whatsappLink, widthOf } from './layout.js';
-import { filmLink, largePicture, picture, pictureLink, pictureOf, STRAIGHT } from './pictures.js';
+import { carePicture, filmLink, largePicture, picture, pictureLink, pictureOf, STRAIGHT } from './pictures.js';
 
 export const titled = ({ clinic, lang }, title) => `${title}, ${clinic.name[lang]}`;
 export const openDays = (hours) => WEEK.filter((day) => !hours.closed.includes(day));
-const mapLink = ({ clinic }) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic.address.mapSearch)}`;
 const closedText = ({ clinic, lang, t }) =>
   clinic.hours.closed.length ? fill(t.facts.closedOn, { day: clinic.hours.closed.map((d) => onDay(d, lang)).join(', ') }) : '';
 
@@ -127,12 +127,13 @@ function heroPart(ctx, next) {
     <p class="hero-intro title-3">${t.hero.intro}</p>
     ${bookButton(ctx, { look: 'btn-main hero-book', size: 'button-md' })}
   </div>
-  <a class="hero-card" href="${card.href}" data-next-card>
-    <span class="tile hero-card-picture">${picture('consultation', true)}</span>
+  <a class="hero-card" href="${card.href}" data-next-card ${ctx.account && raw('data-account')}>
+    <span class="tile hero-card-picture">${picture('consultation', true, '9.5rem')}</span>
     <span class="hero-card-text">
       <span class="caption-1" data-next-label>${t.hero.nextFree}</span>
       <span class="title-1" data-next-when>${card.when}</span>
       <span class="caption-1 hero-card-who" data-next-who>${card.who}</span>
+      ${!rating && clinic.reviews?.show && html`<span class="hero-rating caption-1 phone-only">${icon('starOn')}<b>${starsText(clinic.reviews.stars, lang)}</b> ${t.reviews.short}</span>`}
       ${rating && html`<span class="hero-rating caption-1">${icon('starOn')}<b>${starsText(rating.average, lang)}</b> ${fill(t.hero.rating, { n: num(rating.n, lang) })}</span>`}
     </span>
     ${go(online ? 'right' : 'phone')}
@@ -149,11 +150,14 @@ function heroPart(ctx, next) {
   </div>
   <div class="hero-line caption-1">
     <a class="hero-live" href="/${lang}/queue">${queue.running && html`<i class="live-dot" aria-hidden="true"></i>`}<span data-queue-line>${queueLine(ctx)}</span></a>
-    <a href="#dentists">${t.hero.more}</a>
+    ${googleRating(ctx, 'hero-review')}
   </div>`}
 </section>
-<ul class="strip caption-1">${Object.entries(t.strip).filter(([key]) => online || key !== 'change').map(([key, line]) => html`<li>${icon({ queue: 'ticket', rates: 'rupee', change: 'calendar', remind: 'whatsapp' }[key])}${line}</li>`)}</ul>`;
+<ul class="strip caption-1">${Object.entries(t.strip).filter(([key]) => online || key !== 'change').map(([key, line]) => html`<li class="strip-${key}">${icon({ queue: 'ticket', rates: 'rupee', change: 'calendar', remind: 'whatsapp' }[key])}${line}</li>`)}</ul>`;
 }
+
+// The rating on Google in one line. It leads to the part about it.
+const googleRating = ({ clinic, lang, t }, look) => clinic.reviews?.show && html`<a class="${look}" href="#reviews">${icon('starOn')}<b>${starsText(clinic.reviews.stars, lang)}</b> ${fill(t.reviews.count, { n: num(clinic.reviews.count, lang) })}</a>`;
 
 // "Token 24 inside, 5 waiting", or that the queue is not running.
 export function queueLine({ lang, t, queue }) {
@@ -220,7 +224,7 @@ function promisePart(ctx) {
   <div class="wrap promise-grid">
     <p class="chip chip-line caption-1">${t.promise.chip}</p>
     <h2 class="heading-2 lights" id="promise-title" data-lights>${words(t.promise.main)}</h2>
-    <div class="promise-pictures" aria-hidden="true"><span class="tile">${picture('metal')}</span><span class="tile">${picture('retainer')}</span></div>
+    <div class="promise-pictures" aria-hidden="true"><span class="tile">${picture('metal', false, '5rem')}</span><span class="tile">${picture('retainer', false, '5rem')}</span></div>
     <dl class="numbers" data-rise>
       ${numbers.map(([key, value]) => html`<div><dt class="caption-1 quiet">${fill(t.promise.numbers[key], { n: rating ? num(rating.n, lang) : '' })}</dt><dd class="heading-2">${value}${key === 'rating' && icon('starOn')}</dd></div>`)}
     </dl>
@@ -235,28 +239,63 @@ export const doctorFace = (doctor, lang) => (doctor.photo
   ? html`<img class="face" src="/photo/${doctor.photo}" width="480" height="560" alt="${doctor.name[lang]}" loading="lazy">`
   : html`<span class="face face-letters" aria-hidden="true">${initials(doctor.name[lang])}</span>`);
 
-function dayBars(ctx) {
-  const { clinic, lang, t, now, visits } = ctx;
+// The card of the day: every time that can be booked, and whether it is free. public/js/room.js keeps it up to date.
+function dayCard(ctx, state, times) {
+  const { clinic, lang, t, now } = ctx;
+  const { booked, visits, each, share, ...words } = t.today.card;
+  const told = {
+    words: { ...words, share }, book: `/${lang}/book`,
+    names: Object.fromEntries(clinic.doctors.map(({ id, name }) => [id, name[lang]])),
+  };
+  const linkOf = ({ time, look, free }) => bookLink(ctx, { on: state.day, at: time, doctor: look === 'some' ? free[0] : null });
+  const next = times.find(({ open }) => open);
   const todayKey = dayKey(now);
-  let day = todayKey;
-  const over = (key) => { const last = sessionsOn(clinic.hours, key).at(-1); return !last || (key === todayKey && minuteOfDay(now) >= last[1]); };
-  for (let i = 0; i < 14 && over(day); i++) day = addDays(day, 1);
-  const steps = stepsOf(clinic, visits, day);
-  if (!steps.length) return '';
-  const { share } = fullness(clinic, visits, day);
-  const booked = visits.filter((visit) => visit.holds && visit.day === day).length;
-  const minute = day === todayKey ? minuteOfDay(now) : -1;
   return html`
-  <div class="day-card card">
+  <div class="day-card card" data-day="${JSON.stringify(state)}" data-told="${JSON.stringify(told)}">
     <div class="day-card-top">
-      <p><span class="caption-1 quiet">${day === todayKey ? t.today.booked : dayText(day, todayKey, lang)}</span><span class="heading-3">${num(booked, lang)} <small class="caption-1">${t.today.visits}</small></span></p>
-      <p><span class="caption-1 quiet">${t.today.each}</span><span class="heading-3">${num(minutesFor(clinic, 'consultation'), lang)}</span></p>
+      <p><span class="caption-1 quiet">${state.day === todayKey ? booked : dayText(state.day, todayKey, lang)}</span><span class="heading-3"><span data-booked>${num(state.booked, lang)}</span> <small class="caption-1">${visits}</small></span></p>
+      <p><span class="caption-1 quiet">${each}</span><span class="heading-3">${num(minutesFor(clinic, 'consultation'), lang)}</span></p>
     </div>
-    <p class="day-card-line caption-1"><span>${minuteText(steps[0].time, lang)}</span><b>${fill(t.today.full, { n: num(Math.round(share * 100), lang) })}</b><span>${minuteText(steps.at(-1).time, lang)}</span></p>
-    <ul class="bars" aria-label="${fill(t.today.full, { n: num(Math.round(share * 100), lang) })}">
-      ${steps.map(({ time, room, used }) => html`<li class="${used >= room ? 'is-full' : used ? 'is-half' : ''} ${time < minute ? 'is-past' : ''}" title="${fill(t.today.hour, { time: minuteText(time, lang), n: num(room, lang), free: num(room - used, lang) })}"></li>`)}
+    <p class="day-card-line caption-1"><b data-share>${fill(share, { n: num(state.share, lang) })}</b><span class="day-card-key caption-4"><span class="is-free">${words.free}</span>${state.doctors.length > 1 && html`<span class="is-some">${words.some}</span>`}<span class="is-full">${words.full}</span></span></p>
+    <ul class="bars">
+      ${times.map((slot, i) => {
+        const starts = slot.session !== times[i - 1]?.session;
+        const ends = i === times.length - 1 && state.sessions.at(-1).length > 5;
+        return html`<li class="${starts ? 'bars-from' : ''}"><a class="day-bar is-${slot.look} ${slot.over ? 'is-over' : ''}" ${slot.open && html`href="${linkOf(slot)}"`} data-time="${slot.time}" aria-label="${minuteText(slot.time, lang)}: ${timeSays(slot, told)}"></a>${(starts || ends) && html`<span class="caption-4 quiet ${ends ? 'bars-to' : ''}" aria-hidden="true">${minuteText(slot.time, lang)}</span>`}</li>`;
+      })}
     </ul>
+    <a class="day-card-pick" href="${next ? linkOf(next) : told.book}" data-pick>${icon('clock')}<span><b class="title-3" data-pick-time>${next ? minuteText(next.time, lang) : words.dayFull}</b><span class="caption-2 quiet" data-pick-says>${next ? timeSays(next, told) : words.otherDay}</span></span><span class="day-card-book button-sm"><span>${t.nav.book}</span>${icon('right')}</span></a>
   </div>`;
+}
+
+// Where the pieces of the films lie in the picture, as tools/pictures/clinic.js made them.
+const CHAIRS = { two: ['room-1', 'room-2'], one: ['room-0'] };
+// The four panes of the window, for the evening, and the face of the clock, for its hands.
+const PANES = 'M261 290 198 316 204 399 266 370ZM256 201 191 224 198 310 261 284ZM194 318 125 346 133 432 200 401ZM187 226 117 251 125 340 194 312Z';
+const CLOCK = 'matrix(47 7.7 -0.1 53.2 509.4 220.5)';
+
+// The clinic as a small room: a chair for each dentist, and in it whoever has booked. public/js/room.js goes through the day.
+function roomPart(ctx) {
+  const { clinic, lang, now, visits } = ctx;
+  const state = opensBooking(clinic) ? dayState(clinic, visits, now) : null;
+  const times = state ? timesOf(state, now) : [];
+  const slot = times.find(({ over }) => !over);
+  const all = clinic.doctors.map(({ id }) => id);
+  const pictures = all.length > 1 ? CHAIRS.two : CHAIRS.one;
+  const seats = slot ? seatsOf(slot, state.doctors, all) : [1];
+  const minute = slot?.time ?? 610; // Ten past ten, as in every shop window.
+  const hands = handsAt(minute);
+  return html`
+    <div class="room ${minute >= EVENING ? 'is-evening' : ''}" data-rise ${slot && html`data-room="${JSON.stringify(all)}" data-at="${minute}"`}>
+      <div class="room-view" aria-hidden="true">
+        <img class="room-picture" src="${pictureLink(all.length > 1 ? 'room' : 'room-one')}" srcset="${pictureLink(all.length > 1 ? 'room' : 'room-one')} 600w, ${pictureLink(all.length > 1 ? 'room' : 'room-one', false)} 1000w" sizes="(min-width: 900px) 32rem, 100vw" width="1000" height="1400" alt="" loading="lazy" decoding="async">
+        ${pictures.map((name, i) => html`<span class="chair chair-${name} ${seats[i] ? 'is-in' : ''}" data-chair data-film="${filmLink(name)}"><img src="${pictureLink(name, false)}" alt="" loading="lazy" decoding="async"></span>`)}
+        <svg class="room-more" viewBox="0 0 1000 1400"><defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#27457e"/><stop offset="0.62" stop-color="#8d6f9c"/><stop offset="1" stop-color="#f0a479"/></linearGradient></defs><path class="room-dusk" d="${PANES}" fill="url(#dusk)"/><g transform="${CLOCK}"><path class="hand" d="M0 .1V-.44" stroke-width=".1" transform="rotate(${hands.hour})" data-hand="hour"/><path class="hand" d="M0 .14V-.68" stroke-width=".07" transform="rotate(${hands.minute % 360})" data-hand="minute"/><circle r=".08"/></g></svg>
+        ${slot && all.length < 3 && clinic.doctors.map(({ id, name }, i) => html`<span class="chair-tag chair-tag-${pictures[i]} caption-4 ${slot.free.includes(id) ? 'is-free' : ''}" data-tag="${id}">${name[lang]}</span>`)}
+        ${slot && html`<p class="room-time caption-1">${icon('clock')}<span data-room-time>${minuteText(minute, lang)}</span></p>`}
+      </div>
+      ${slot && dayCard(ctx, state, times)}
+    </div>`;
 }
 
 function dentistPart(ctx) {
@@ -289,10 +328,7 @@ function dentistPart(ctx) {
         })}
       </ul>
     </div>
-    <div class="room" data-rise>
-      <img class="room-picture" src="${pictureLink('room')}" srcset="${pictureLink('room')} 500w, ${pictureLink('room', false)} 1000w" sizes="(min-width: 900px) 32rem, 100vw" width="1000" height="1200" alt="" loading="lazy" decoding="async">
-      ${online && dayBars(ctx)}
-    </div>
+${roomPart(ctx)}
   </div>
 </section>`;
 }
@@ -337,32 +373,52 @@ function bracesPart({ lang, t, list }) {
 </section>`;
 }
 
-/* The queue, shown on a phone */
+/* How to take a token, acted out on a phone. public/js/show-token.js moves it. Without that it stands still, filled in. */
 
 const STEP_ICONS = { take: 'ticket', watch: 'mobile', go: 'pin' };
+const SHOWN = { first: 23, token: 28, far: 15 };
+
+function phoneShow({ clinic, lang, t }) {
+  const { take, have, show, ahead, next, nextBody, start, startBody, turn, turnBody } = t.queue;
+  const n = (value) => num(value, lang);
+  // Where tokens are given only at the desk, somebody types in the number they have, and is called back in time.
+  const home = tokensFromHome(clinic);
+  const call = home ? [start, startBody] : [t.queue.alert.near, nextBody];
+  const told = { ...SHOWN, words: { ahead, next, start: call[0], startBody: call[1], turn, turnBody } };
+  const field = (label, value) => html`<p class="show-field"><span class="caption-4 quiet">${label}</span><span class="title-3" data-show-type>${value}</span></p>`;
+  return html`
+    <div class="phone" aria-hidden="true" data-rise data-show="${JSON.stringify(told)}">
+      <div class="phone-screen">
+        <div class="show is-on" data-show-part="take">
+          <p class="title-1">${home ? take.title : have.title}</p>
+          ${home ? html`${field(t.book.name, show.name)}${field(t.book.phone, show.phone)}
+          <p class="title-4">${take.travel}</p>
+          <p class="show-far title-4">${[5, SHOWN.far, 30].map((minutes) => html`<span class="${minutes === SHOWN.far ? 'is-on' : ''}" ${minutes === SHOWN.far && raw('data-show-far')}>${fill(t.queue.minutes, { n: n(minutes) })}</span>`)}</p>` : field(have.label, n(SHOWN.token))}
+          <p class="btn btn-go btn-main button-md" data-show-press><span>${home ? take.button : have.button}</span>${go('ticket')}</p>
+        </div>
+        <div class="show" data-show-part="watch">
+          <p class="title-1">${t.queue.title}</p>
+          <span class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="ring-done" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="20 100" data-show-ring/></svg><span class="ring-text"><span class="caption-1 quiet">${t.queue.now}</span><b data-show-now>${n(SHOWN.first)}</b></span></span>
+          <p class="phone-token"><span class="caption-1">${t.queue.yours}</span><b class="heading-3">${n(SHOWN.token)}</b></p>
+          <p class="phone-line title-3" data-show-line>${fill(ahead, { n: n(SHOWN.token - SHOWN.first - 1) })}</p>
+        </div>
+        <p class="show-alert" data-show-alert><span class="quick-icon">${icon('bell')}</span><span><b class="title-3">${call[0]}</b><span class="caption-2 quiet">${call[1]}</span></span></p>
+        <i class="show-finger" data-show-finger></i>
+      </div>
+    </div>`;
+}
 
 function queuePart(ctx) {
   const { clinic, lang, t, queue } = ctx;
   const { how } = t.queue;
-  // The phone follows the last person in the line, and public/js/live.js goes on with it. While no queue runs it shows an example.
-  const shown = queue.running ? queue : { running: true, issued: 27, current: 24, waiting: [25, 26, 27] };
-  const token = shown.waiting.at(-1) ?? shown.issued + 1;
-  const before = Math.max(0, shown.waiting.length - 1);
   return html`
 <section class="follow-part part" aria-labelledby="how-queue">
   <div class="wrap follow-grid">
-    <div class="phone" aria-hidden="true" data-rise>
-      <div class="phone-screen">
-        <p class="phone-head title-4"><span>${t.queue.title}</span>${queue.running && html`<span class="live-tag caption-3"><i class="live-dot"></i>${t.queue.live}</span>`}</p>
-        ${queueRing({ ...ctx, queue: shown })}
-        <p class="phone-token"><span class="caption-1">${t.queue.yours}</span><b class="heading-3" data-phone-token="${token}">${num(token, lang)}</b></p>
-        <p class="phone-line caption-1" data-phone-line>${before ? fill(t.queue.ahead, { n: num(before, lang) }) : t.queue.next}</p>
-      </div>
-    </div>
+    ${phoneShow(ctx)}
     <div class="follow-copy">
       <div class="intro" data-rise><h2 class="heading-2" id="how-queue">${how.title}</h2><p class="status title-3 ${queue.running ? 'is-open' : ''}"><span class="status-dot"></span><span data-queue-line>${queueLine(ctx)}</span></p></div>
       <ol class="how-list" data-rise>
-        ${Object.entries(how.steps).map(([key, step]) => html`<li><span class="quick-icon">${icon(STEP_ICONS[key])}</span><div><h3 class="title-1">${step.title}</h3><p class="body-3 quiet">${step.body}</p></div></li>`)}
+        ${Object.entries(how.steps).map(([key, step]) => html`<li class="${key === 'take' ? 'is-on' : ''}" data-show-step="${key}"><span class="quick-icon">${icon(STEP_ICONS[key])}</span><div><h3 class="title-1">${step.title}</h3><p class="body-3 quiet">${step.body}</p></div></li>`)}
       </ol>
       <a class="btn btn-go btn-main button-md" href="/${lang}/queue"><span>${tokensFromHome(clinic) ? t.queue.take.title : t.queue.title}</span>${go()}</a>
     </div>
@@ -372,7 +428,7 @@ function queuePart(ctx) {
 
 /* Braces care, as three cards */
 
-const CARE_PICTURES = { brush: 'care-brush', hard: 'care-food', loose: 'bracket' };
+const CARE_FIRST = ['brush', 'hard', 'loose'];
 
 function carePart(ctx) {
   const { lang, t, list } = ctx;
@@ -382,9 +438,9 @@ function carePart(ctx) {
   <div class="wrap">
     <div class="split-head" data-rise><p class="chip chip-line caption-1">${t.care.short}</p><h2 class="heading-2" id="care-title">${t.care.title}</h2></div>
     <ul class="care-cards">
-      ${Object.entries(CARE_PICTURES).map(([key, name]) => html`
+      ${CARE_FIRST.map((key) => html`
         <li data-rise><a class="card care-card" href="/${lang}/care#${key}">
-          <span class="tile">${picture(name)}</span>
+          ${carePicture(key, '(min-width: 900px) 26rem, 92vw', true)}
           <h3 class="title-1">${t.care.list[key].title}</h3>
           <p class="body-6 quiet">${t.care.list[key].body}</p>
         </a></li>`)}
@@ -432,8 +488,35 @@ function faqPart(ctx) {
 </section>`;
 }
 
+const abroad = raw('target="_blank" rel="noopener noreferrer"');
+
+// The streets around the clinic, drawn by tools/map.js. The whole map leads to the same place as the button below it.
+function streetMap({ clinic, lang, map }) {
+  return html`
+        <div class="map">
+          <a class="map-link" href="${directionsLink(clinic)}" ${abroad} tabindex="-1" aria-hidden="true">
+            <span class="map-sheet">
+              <img src="/map.svg?${map.version}" width="${map.wide}" height="${map.high}" alt="" loading="lazy" decoding="async">
+              <svg viewBox="0 0 ${map.wide} ${map.high}">
+                ${map.way && html`<path class="map-way" d="${map.way}"/><path class="map-way-in" d="${map.way}"/><circle class="map-start" cx="${map.start[0]}" cy="${map.start[1]}" r="13"/>
+                <circle class="map-walker" r="13"><animateMotion dur="6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.8;1" keyPoints="0;1;1" keySplines="0.4 0 0.3 1;0 0 1 1" path="${map.way}"/></circle>`}
+                ${map.names.map(({ name, at, turn, beside }) => html`<text transform="translate(${at.join(' ')}) rotate(${turn})" dy="${beside ? -22 : 9}">${name[lang] ?? name.en}</text>`)}
+              </svg>
+            </span>
+            <span class="map-pin"><span class="map-mark">${icon('toothOn')}</span><b class="title-4">${clinic.name[lang]}</b></span>
+          </a>
+          <a class="map-credit caption-5" href="https://www.openstreetmap.org/copyright" ${abroad}>© OpenStreetMap contributors</a>
+        </div>`;
+}
+// The same drawing as a file of its own, which a browser can keep.
+export function mapSheet({ wide, high, green, water, house, path, small, mid, big }) {
+  const line = (d, width, colour) => `<path d="${d}" stroke="${colour}" stroke-width="${width}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wide} ${high}" width="${wide}" height="${high}"><path fill="#e8f4f2" d="M0 0H${wide}V${high}H0z"/><path fill="#c6e9d6" d="${green}"/><path fill="#a8dbe8" d="${water}"/><path fill="#d3e7e4" d="${house}"/>`
+    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${line(path, 5, '#fff')}${line(small, 11, '#fff')}${line(mid, 20, '#fff')}${line(big, 34, '#f6c9b2')}${line(big, 27, '#ffe4d6')}</g></svg>`;
+}
+
 function findPart(ctx) {
-  const { clinic, lang, t, now } = ctx;
+  const { clinic, lang, t, now, map } = ctx;
   const { address, hours, phones } = clinic;
   const status = openStatus(hours, now, lang);
   const start = dayKey(now);
@@ -443,6 +526,21 @@ function findPart(ctx) {
     <div class="intro" data-rise>
       <h2 class="heading-2" id="find-title">${t.find.title}</h2>
       <p class="status title-3 ${status.open ? 'is-open' : ''}"><span class="status-dot"></span>${status.text}</p>
+    </div>
+    <div class="card map-card" data-rise>
+      ${map && streetMap(ctx)}
+      <div class="map-words">
+        <div>
+          <p class="caption-1 quiet map-label">${icon('pin')}${t.facts.address} ${!address.confirmed && confirmChip(t)}</p>
+          <address class="title-1">${address.lines[lang].filter(Boolean).map((line) => html`<span class="line">${line}</span>`)}</address>
+          ${address.landmark?.[lang] && html`<p class="body-6 quiet">${address.landmark[lang]}</p>`}
+        </div>
+        <div class="map-do">
+          <a class="btn btn-go btn-main button-md" href="${directionsLink(clinic)}" ${abroad}><span>${t.find.way}</span>${go('out')}</a>
+          <p class="caption-2 quiet">${t.find.wayNote}</p>
+          <a class="text-link button-sm" href="${mapLink(clinic)}" ${abroad}>${t.facts.map}${icon('out')}</a>
+        </div>
+      </div>
     </div>
     <div class="card week" data-rise>
       <p class="caption-1 quiet">${icon('clock')}${t.facts.timings} ${!hours.confirmed && confirmChip(t)}</p>
@@ -455,20 +553,53 @@ function findPart(ctx) {
         })}
       </ul>
     </div>
-    <div class="find-cards" data-rise>
-      <div class="card find-card">
-        <p class="caption-1 quiet">${icon('pin')}${t.facts.address} ${!address.confirmed && confirmChip(t)}</p>
-        <address class="title-1">${address.lines[lang].filter(Boolean).map((line) => html`<span class="line">${line}</span>`)}</address>
-        <a class="text-link button-md" href="${mapLink(ctx)}" target="_blank" rel="noopener noreferrer">${t.facts.map}${icon('out')}</a>
-      </div>
-      <div class="card find-card">
-        <p class="caption-1 quiet">${icon('phone')}${t.facts.phone}</p>
-        ${phones.map((phone) => html`<a class="phone-link heading-5" href="${tel(phone)}">${phone}</a>`)}
-        ${whatsappLink(ctx, 'text-link button-md')}
-        ${instagramLink(ctx, 'button-md')}
-      </div>
+    <div class="card find-card" data-rise>
+      <p class="caption-1 quiet">${icon('phone')}${t.facts.phone}</p>
+      ${phones.map((phone) => html`<a class="phone-link heading-5" href="${tel(phone)}">${phone}</a>`)}
+      ${whatsappLink(ctx, 'text-link button-md')}
+      ${instagramLink(ctx, 'button-md')}
     </div>
   </div>
+</section>`;
+}
+
+/* What patients say, and Instagram. The words themselves stay on Google, unless a patient has allowed the clinic to show them. */
+
+function reviewsPart(ctx) {
+  const { clinic, lang, t } = ctx;
+  const { reviews, instagram } = clinic;
+  const shown = reviews?.show ? reviews : null;
+  if (!shown && !instagram) return '';
+  const words = t.reviews;
+  const quotes = shown?.words ?? [];
+  return html`
+<section class="voices part" id="reviews" aria-label="${shown ? words.title : t.insta.title}">
+  <div class="wrap voices-grid ${shown && instagram ? '' : 'is-one'}">
+    ${shown && html`
+    <div class="say-card" data-rise>
+      <div class="say-score">
+        <p class="say-number" aria-hidden="true"><b data-count-up="${shown.stars}">${starsText(shown.stars, lang)}</b><span>/${num(5, lang)}</span></p>
+        <p class="hidden-text">${fill(words.of, { stars: starsText(shown.stars, lang), n: num(5, lang) })}</p>
+        ${starRow(shown.stars)}
+        <p class="title-3">${fill(words.count, { n: num(shown.count, lang) })}</p>
+        ${shown.at && html`<p class="caption-5 say-at">${fill(words.at, { date: dateText(`${shown.at}T12:00:00+05:30`, lang) })}</p>`}
+      </div>
+      <div class="say-more">
+        <h2 class="heading-3">${words.title}</h2>
+        ${shown.topics?.length > 0 && html`<p class="caption-1 say-at">${words.topics}</p>
+        <ul class="say-topics title-4">${shown.topics.map(({ name, n }) => html`<li>${name[lang]} <b>${num(n, lang)}</b></li>`)}</ul>`}
+        <div class="actions"><a class="btn btn-white button-sm" href="${shown.link ?? mapLink(clinic)}" ${abroad}>${words.read}${icon('out')}</a>
+          ${clinic.google && html`<a class="btn btn-glass button-sm" href="${clinic.google}" ${abroad}>${words.write}</a>`}</div>
+      </div>
+      <span class="say-picture">${picture('say-stars', false, '15rem')}</span>
+    </div>`}
+    ${instagram && html`
+    <a class="insta-card" href="${instagramAddress(clinic)}" ${abroad} data-rise>
+      <span class="insta-words"><span class="caption-1">${t.insta.title}</span><span class="heading-5 insta-name">@${instagram}</span><span class="btn btn-white button-sm">${t.insta.button}${icon('out')}</span></span>
+      <span class="insta-picture">${picture('say-photo', false, '13rem')}</span>
+    </a>`}
+  </div>
+  ${quotes.length > 0 && html`<ul class="wrap say-words" aria-label="${words.words}">${quotes.map((quote) => html`<li class="card" data-rise><p class="title-3">${quote.words}</p><p class="caption-1 quiet">${quote.name}</p></li>`)}</ul>`}
 </section>`;
 }
 
@@ -485,6 +616,7 @@ ${quickPart(ctx)}
 ${queueCard(ctx)}
 ${promisePart(ctx)}
 ${dentistPart(ctx)}
+${reviewsPart(ctx)}
 ${wirePart(ctx)}
 ${bracesPart(ctx)}
 ${queuePart(ctx)}
@@ -526,7 +658,7 @@ ${pageHead(t.rates.title, html`<p class="title-3 quiet">${t.rates.intro}</p>`)}
   <ul class="treat-list">
     ${items.map((item, i) => html`
       <li class="treat-card card" data-find="${found(item)}" data-in="${item.group}" ${matches(item) ? '' : raw('hidden')}>
-        <span class="tile">${picture(pictureOf(item), i < 6)}</span>
+        <span class="tile">${picture(pictureOf(item), i < 6, '(min-width: 900px) 12rem, 6.25rem')}</span>
         <div class="treat-words">
           <h2 class="title-1"><a href="${pageOf(item, lang)}">${item.name[lang]}</a></h2>
           ${aboutOf(item, lang) && html`<p class="body-6 quiet">${aboutOf(item, lang)}</p>`}
@@ -595,12 +727,13 @@ export function carePage(ctx) {
     body: html`
 ${pageHead(t.care.title, html`<p class="title-3 quiet">${t.care.intro}</p>`)}
 <div class="wrap care-page">
-  <div class="care-tiles" aria-hidden="true">${['care-brush', 'metal', 'care-food'].map((name) => html`<span class="tile">${picture(name, true)}</span>`)}</div>
   <ol class="tips">
     ${Object.entries(t.care.list).map(([key, tip], i) => html`
       <li class="card" id="${key}">
+        ${carePicture(key, '(min-width: 900px) 26rem, (min-width: 600px) 46vw, 92vw')}
         <span class="step-number title-3" aria-hidden="true">${num(i + 1, lang)}</span>
-        <div><h2 class="heading-6">${tip.title}</h2><p class="body-3 quiet">${tip.body}</p></div>
+        <h2 class="title-1">${tip.title}</h2>
+        <p class="body-6 quiet">${tip.body}</p>
       </li>`)}
   </ol>
 </div>`,
@@ -626,7 +759,7 @@ function shortPage(ctx, { title, body, actions, name = 'tooth' }) {
     hidden: true,
     body: html`
 <section class="wrap short">
-  <span class="tile">${picture(name, true)}</span>
+  <span class="tile">${picture(name, true, '12rem')}</span>
   <h1 class="heading-2">${title}</h1>
   <p class="title-3 quiet">${body}</p>
   <div class="actions">${actions}</div>

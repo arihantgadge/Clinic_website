@@ -2,17 +2,22 @@
 //   node tools/pictures/make.js              all of them
 //   node tools/pictures/make.js braces cap   only these
 //   DRAFT=folder node tools/pictures/make.js top-braces   small rough ones, saved in that folder
+//   STILL=1 node tools/pictures/make.js top-braces        only the picture, not its film
 // It needs Google Chrome and a graphics card, and ffmpeg for the films. Set CHROME and FFMPEG to the programs if they are not in the usual place.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { CARE } from './care.js';
+import { CLINIC } from './clinic.js';
+import { PEOPLE } from './people.js';
 import { SCENES } from './scenes.js';
 import { LENS, MORE, PROPS, SETS, TRACE } from './sets.js';
 import { FINISH, HEAD, MAIN, MATERIALS, PARTS } from './shader.js';
 import { TOP } from './top.js';
 
 const { DRAFT } = process.env;
+const BY = Number(process.env.BY ?? 2.5); // How much smaller a rough one is.
 const OUT = DRAFT ?? path.join(import.meta.dirname, '../../public/img');
 const FILMS = DRAFT ?? path.join(import.meta.dirname, '../../public/video');
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
@@ -145,7 +150,7 @@ async function render({ view, sizes, set }) {
   const frame = set ? {} : framed();
   const [WIDTH, HEIGHT] = set ? [set.width, set.height] : [1200, 1200];
   const light = set
-    ? draw(WIDTH, HEIGHT, set.passes, { uFrom: set.from, uTo: set.to, uLens: [set.lens, set.focus, 0], uOpen: set.open, ...(set.step !== undefined && { uStep: set.step }), ...(set.time !== undefined && { uTime: set.time }) }, set.clean)
+    ? draw(WIDTH, HEIGHT, set.passes, { uFrom: set.from, uTo: set.to, uLens: [set.lens, set.focus, 0], uOpen: set.open, uPart: set.part ?? [0, 0, WIDTH, HEIGHT], ...(set.step !== undefined && { uStep: set.step }), ...(set.time !== undefined && { uTime: set.time }) }, set.clean)
     : draw(WIDTH, HEIGHT, 100, { uView: view, uCrop: frame.crop });
 
   // Film. Half of the curve follows the brightest channel, so that pink stays pink and marigold stays marigold.
@@ -210,11 +215,11 @@ async function render({ view, sizes, set }) {
   return { files, touches: frame.touches };
 }
 
-const ALL = { ...SCENES, ...SETS, ...TOP };
+const ALL = { ...SCENES, ...SETS, ...TOP, ...CLINIC, ...CARE, ...PEOPLE };
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(ALL);
 const unknown = names.filter((name) => !Object.hasOwn(ALL, name));
 if (unknown.length || !CHROME) {
-  console.error(unknown.length ? `There is no scene called ${unknown.join(', ')} in scenes.js, sets.js or top.js.` : 'Google Chrome was not found. Set CHROME to its program file.');
+  console.error(unknown.length ? `There is no scene called ${unknown.join(', ')} in the files of this folder.` : 'Google Chrome was not found. Set CHROME to its program file.');
   process.exit(1);
 }
 
@@ -246,15 +251,18 @@ const ask = (method, params, sessionId) => new Promise((done) => {
 // A film: its frames one by one, and then all of them into one file. A frame that is there already is not made again.
 const FPS = DRAFT ? 10 : 30;
 const FRAME = { width: 1920, height: 1032, passes: 20 };
-async function makeFilm(name, { seconds, melt = 0 }, frame) {
-  const { width, height, passes } = DRAFT ? { width: 640, height: 344, passes: 8 } : FRAME;
+// Rough ones are smaller, and so is the piece they show.
+const smaller = ({ width, height, part }, by) => ({ width: Math.round(width / by), height: Math.round(height / by), ...(part && { part: part.map((n) => n / by) }) });
+// size: how large the film is, when it is not one of those at the top of the website. jump: it can start at every so many frames.
+async function makeFilm(name, { seconds, melt = 0, size = FRAME, jump = 240 }, frame) {
+  const { width, height, passes, part } = DRAFT ? { ...smaller(size, size === FRAME ? 3 : BY), passes: 8 } : size;
   const folder = path.join(process.env.FRAMES ?? profile, name);
   fs.mkdirSync(folder, { recursive: true });
   for (let i = 0; i < Math.round(seconds * FPS); i += 1) {
     const file = path.join(folder, `${String(i).padStart(3, '0')}.png`);
     if (i && fs.existsSync(file)) continue;
     const time = i / FPS;
-    const { files } = await frame({ width, height, passes, time, type: 'image/png', melt: melt && Math.max(0, 1 - (seconds - time) / melt) });
+    const { files } = await frame({ width, height, passes, part, time, type: 'image/png', melt: melt && Math.max(0, 1 - (seconds - time) / melt) });
     fs.writeFileSync(file, Buffer.from(files.film, 'base64'));
   }
   const out = path.join(FILMS, `${name}.webm`);
@@ -263,7 +271,7 @@ async function makeFilm(name, { seconds, melt = 0 }, frame) {
     const { status, stderr, error } = spawnSync(FFMPEG, [
       '-y', '-framerate', String(FPS), '-i', path.join(folder, '%03d.png'), '-an',
       '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-      '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '22', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1', '-tile-columns', '2', '-g', '240',
+      '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '22', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1', '-tile-columns', '2', '-g', String(jump),
       '-pass', String(pass), '-passlogfile', path.join(profile, name), ...(pass === 1 ? ['-f', 'null', '-'] : [out]),
     ], { encoding: 'utf8' });
     if (status !== 0) throw new Error(`ffmpeg could not make ${name}.webm: ${error?.message ?? stderr.slice(-600)}`);
@@ -290,8 +298,10 @@ for (const name of names) {
   const own = `${PROPS}${map}${ready}${LENS}${room}${MATERIALS.replace('Mat look(', 'Mat look0(')}${paint}${MORE}${TRACE}`;
   const wrong = await run(open, { light: `${HEAD}#define SPP 4\n#define STEPS ${steps}\n${PARTS}${room ? own : map + MAIN}`, ...FINISH });
   if (wrong) { failed = true; console.error(`${name} failed: ${wrong}`); continue; }
-  const sizes = out ? Object.fromEntries(out.slice(DRAFT ? 1 : 0).map((size, i) => [i ? '-small' : '', size])) : SIZES;
-  if (DRAFT && room) Object.assign(set, { width: Math.round(set.width / 2.5), height: Math.round(set.height / 2.5), passes: 14 });
+  const wanted = DRAFT && out ? [out.length > 1 ? out[1] : [Math.round(set.width / BY), Math.round(set.height / BY), 0.9]] : out;
+  const sizes = wanted ? Object.fromEntries(wanted.map((size, i) => [i ? '-small' : '', size])) : SIZES;
+  if (film?.passes) film.size ??= { width: set.width, height: set.height, part: set.part, passes: film.passes };
+  if (DRAFT && room) Object.assign(set, smaller(set, BY), { passes: 14 });
   const take = async (more, file) => {
     const { files, touches } = await run(render, { view, sizes, set: room && { ...set, ...more } });
     const kept = Object.entries(files).map(([kind, picture]) => {
@@ -306,7 +316,7 @@ for (const name of names) {
   for (const i of steps_) await take({ step: i / (set.frames - 1) }, `${name}-${String(i).padStart(2, '0')}`);
   if (film) {
     await take({ time: film.still }, name);
-    console.log(await makeFilm(name, film, (more) => run(render, { set: { ...set, ...more } })));
+    if (!process.env.STILL) console.log(await makeFilm(name, film, (more) => run(render, { set: { ...set, ...more } })));
   } else if (!set.frames) await take({}, name);
   await ask('Target.closeTarget', { targetId });
 }

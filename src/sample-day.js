@@ -4,7 +4,8 @@
 import { addDays, dayKey, instantOf, minuteOfDay, sessionsOn } from './format.js';
 import { isSample } from './messages.js';
 import { act, addToken, dayStats, loadQueues, publicState, running } from './queue.js';
-import { billDay, dice, NAMES, REMINDERS_LEFT, WANTED } from './sample.js';
+import { loadRates } from './rates.js';
+import { allMadeUp, billDay, dice, NAMES, REMINDERS_LEFT, wantedAt } from './sample.js';
 import { giveToken, loadVisits, mark, rate, told, tokenFor } from './visits.js';
 
 const HANDS_OFF = 2; // Minutes after the last tap.
@@ -33,8 +34,9 @@ function arrivals(store, clinic, queue, today, minute, at) {
 function walkIn(store, clinic, queue, roll, at) {
   const usual = clinic.queue.minutes;
   if (!roll.chance(0.3)) return Boolean(addToken(store, at, { usual }));
-  const person = { name: roll.one(NAMES), phone: `00000${roll.whole(10000, 99999)}`, lang: roll.one(['mr', 'hi', 'en']), travel: roll.whole(1, 6) * 5, treatment: roll.one(WANTED) };
-  return Boolean(tokenFor(store, person, { now: at, by: 'chat', queue: queue.id, treatments: WANTED, give: () => addToken(store, at, { kind: 'home', usual }) }).visit);
+  const wanted = wantedAt(loadRates(store).at(-1).items);
+  const person = { name: roll.one(NAMES), phone: `00000${roll.whole(10000, 99999)}`, lang: roll.one(['mr', 'hi', 'en']), travel: roll.whole(1, 6) * 5, treatment: roll.one(wanted) };
+  return Boolean(tokenFor(store, person, { now: at, by: 'chat', queue: queue.id, treatments: wanted, give: () => addToken(store, at, { kind: 'home', usual }) }).visit);
 }
 
 function oneMinute(store, clinic, day, minute, at) {
@@ -73,7 +75,7 @@ function oneMinute(store, clinic, day, minute, at) {
 }
 
 // Staff thank patients an hour after they were called, and some of them answer. Three reminders are left to try.
-function afterwards(store, day, minute, now) {
+function afterwards(store, clinic, day, minute, now) {
   const { called } = dayStats(loadQueues(store), day);
   for (const visit of loadVisits(store)) {
     if (!isSample(visit.phone)) continue;
@@ -81,7 +83,7 @@ function afterwards(store, day, minute, now) {
     if (since >= 62 && !visit.told.thanks) {
       told(store, visit, 'thanks', 'tap', now);
       const luck = luckOf(visit);
-      if (luck.chance(0.36)) rate(store, visit, { stars: luck.one([5, 5, 5, 4, 5, 4, 5, 3]), words: '' }, now);
+      if (allMadeUp(clinic) && luck.chance(0.36)) rate(store, visit, { stars: luck.one([5, 5, 5, 4, 5, 4, 5, 3]), words: '' }, now);
     }
   }
   if (minute < REMIND) return;
@@ -100,8 +102,8 @@ export function workOn(store, clinic, now) {
   for (let minute = from + 1; minute <= until; minute++) {
     changed = oneMinute(store, clinic, day, minute, minute === until ? now : instantOf(day, minute)) || changed;
   }
-  billDay(store, clinic, day, from, until);
-  afterwards(store, day, until, now);
+  if (allMadeUp(clinic)) billDay(store, clinic, day, from, until);
+  afterwards(store, clinic, day, until, now);
   store.write('sample', { day, minute: until });
   return changed;
 }

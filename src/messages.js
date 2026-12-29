@@ -5,10 +5,11 @@ import { fill, text } from './text.js';
 import { isPast, openOffer } from './visits.js';
 
 const HOUR = 3_600_000;
+const SOON = HOUR / 2; // The last word before a visit.
 const REMIND_AT = 17 * 60; // At 5 pm on the day before.
 const THANKS_AFTER = HOUR;
 // The most urgent first.
-export const KINDS = ['offer', 'near', 'cancelled', 'moved', 'booked', 'remind', 'thanks'];
+export const KINDS = ['offer', 'near', 'soon', 'cancelled', 'moved', 'booked', 'remind', 'thanks'];
 
 // Numbers in the sample clinic start with 00000, so they belong to nobody.
 export const isSample = (phone) => phone.startsWith('00000');
@@ -24,6 +25,10 @@ export function nearTurn(visit, queue) {
   return ahead <= 1 || minutes <= visit.travel + 10 ? { ahead, minutes } : null;
 }
 
+const startOf = (visit) => instantOf(visit.day, visit.time).getTime();
+// Does this visit begin within half an hour?
+export const isSoon = (visit, now) => visit.status === 'booked' && visit.time !== null && startOf(visit) - SOON <= now && now < startOf(visit);
+
 // called: when each token was called today and yesterday, from dayStats().
 function kindFor(visit, { queue, called, now }) {
   if (visit.quiet || !visit.phone) return null;
@@ -34,10 +39,14 @@ function kindFor(visit, { queue, called, now }) {
   if (visit.time !== null && !isPast(visit, now)) {
     if (status === 'cancelled' && visit.setBy === 'staff' && !told.cancelled && recent(visit.setAt, now, 24)) return 'cancelled';
     if (status === 'booked') {
+      const set = Date.parse(visit.setAt);
+      // Whoever books twenty minutes before needs no reminder. After the last word nothing older is sent any more.
+      if (isSoon(visit, now) && !told.soon && set < startOf(visit) - SOON) return 'soon';
+      if (told.soon) return null;
       const remindAt = instantOf(addDays(visit.day, -1), REMIND_AT);
       const first = visit.moves && visit.setBy === 'staff' ? 'moved' : 'booked';
       if (!told[first] && recent(visit.setAt, now, 24)) return first;
-      if (!told.remind && now >= remindAt && Date.parse(visit.setAt) < remindAt) return 'remind';
+      if (!told.remind && now >= remindAt && set < remindAt) return 'remind';
     }
   }
   if (status === 'here' && !told.thanks && !visit.stars && recent(visit.hereAt, now, 30) && visit.day >= addDays(dayKey(now), -1)) {
@@ -60,6 +69,7 @@ export const exactText = ({ day, time }, lang) => `${dateShort(day, lang)}, ${mi
 export const doctorName = (clinic, id, lang) => clinic.doctors.find((doctor) => doctor.id === id)?.name[lang] ?? '';
 
 // The parts of each message, and the blanks in it in the order in which they first appear.
+// Everybody who came is asked for a review in the same words, whatever they thought of the visit: Google's rules want it so.
 const PARTS = {
   booked: (t) => [t.booked, '{about}', t.change],
   moved: (t) => [t.moved, '{about}', t.change],
@@ -67,14 +77,17 @@ const PARTS = {
   cancelled: (t) => [t.cancelled, t.again],
   offer: (t) => [t.offer, '{about}', t.take],
   near: (t) => [t.near, t.follow],
-  thanks: (t) => [t.thanks],
+  soon: (t) => [t.soon, '{about}', t.way, t.late],
+  thanks: (t, { google, instagram }) => [google ? t.review : t.thanks, instagram && t.insta],
 };
-function wordsOf(kind, lang) {
+// clinic: whether it is on Google and Instagram. The guide for Meta shows the texts of one that has both.
+const BOTH = { google: true, instagram: true };
+function wordsOf(kind, lang, clinic) {
   const t = text(lang).messages;
-  const [first, ...rest] = PARTS[kind](t);
+  const [first, ...rest] = PARTS[kind](t, clinic).filter(Boolean);
   return [`${t.hello}\n${first}`, ...rest, t.stop].join('\n\n');
 }
-const blanksOf = (kind, lang) => [...new Set([...wordsOf(kind, lang).matchAll(/\{(\w+)\}/g)].map(([, name]) => name))];
+const blanksOf = (kind, lang, clinic) => [...new Set([...wordsOf(kind, lang, clinic).matchAll(/\{(\w+)\}/g)].map(([, name]) => name))];
 
 // names: the treatments' names by id, in every language.
 function valuesFor(kind, visit, { clinic, base, queue, now, names }) {
@@ -82,6 +95,7 @@ function valuesFor(kind, visit, { clinic, base, queue, now, names }) {
   const near = kind === 'near' ? nearTurn(visit, queue) : null;
   const offer = openOffer(visit, now);
   const slot = kind === 'offer' ? offer : visit;
+  const left = near ? near.minutes : kind === 'soon' ? (startOf(visit) - now) / 60_000 : null;
   return {
     name: visit.name,
     clinic: clinic.name[lang],
@@ -91,20 +105,30 @@ function valuesFor(kind, visit, { clinic, base, queue, now, names }) {
     until: offer ? clockText(new Date(offer.until), lang) : '',
     token: visit.token === null ? '' : num(visit.token, lang),
     n: near ? num(near.ahead, lang) : '',
-    minutes: near ? num(Math.max(5, Math.round(near.minutes / 5) * 5), lang) : '',
+    minutes: left === null ? '' : num(Math.max(5, Math.round(left / 5) * 5), lang),
+    map: shortWay(clinic),
+    review: clinic.google,
+    insta: instagramAddress(clinic),
   };
 }
-export const messageText = (kind, visit, facts) => fill(wordsOf(kind, visit.lang), valuesFor(kind, visit, facts));
+export const messageText = (kind, visit, facts) => fill(wordsOf(kind, visit.lang, facts.clinic), valuesFor(kind, visit, facts));
 
 // WhatsApp lets a clinic start a chat only with a text it has approved, where {{1}}, {{2}} are filled in each time.
-export const templateText = (kind, lang) => {
-  const blanks = blanksOf(kind, lang);
-  return wordsOf(kind, lang).replace(/\{(\w+)\}/g, (_, name) => `{{${blanks.indexOf(name) + 1}}}`);
+export const templateText = (kind, lang, clinic = BOTH) => {
+  const blanks = blanksOf(kind, lang, clinic);
+  return wordsOf(kind, lang, clinic).replace(/\{(\w+)\}/g, (_, name) => `{{${blanks.indexOf(name) + 1}}}`);
 };
 export function templateValues(kind, visit, facts) {
   const values = valuesFor(kind, visit, facts);
-  return blanksOf(kind, visit.lang).map((name) => values[name].replaceAll('*', '').replace(/\s*\n\s*/g, ', ') || '–');
+  return blanksOf(kind, visit.lang, facts.clinic).map((name) => values[name].replaceAll('*', '').replace(/\s*\n\s*/g, ', ') || '–');
 }
 
+// The way to the clinic in Google Maps from wherever the person is: Google knows the start itself, so nobody has to type anything.
+const asked = (values) => new URLSearchParams(Object.entries(values).filter(([, value]) => value));
+export const directionsLink = ({ address, place }) => `https://www.google.com/maps/dir/?${asked({ api: 1, destination: address.mapSearch, destination_place_id: place?.id })}`;
+export const mapLink = ({ address, place }) => `https://www.google.com/maps/search/?${asked({ api: 1, query: address.mapSearch, query_place_id: place?.id })}`;
+// The same in as few letters as possible, for a message.
+export const shortWay = (clinic) => (clinic.place?.lat ? `https://www.google.com/maps/dir/?api=1&destination=${clinic.place.lat},${clinic.place.lng}&destination_place_id=${clinic.place.id}` : directionsLink(clinic));
+export const instagramAddress = ({ instagram }) => (instagram ? `https://www.instagram.com/${instagram}/` : null);
 // Opens WhatsApp with the message ready to send. Nothing is sent until a person presses send there.
 export const waLink = (phone, words) => `https://wa.me/91${phone}?text=${encodeURIComponent(words)}`;

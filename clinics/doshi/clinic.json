@@ -1,0 +1,209 @@
+{
+ "main": true,
+ "demo": true,
+ "sample": "visits",
+ "publicUrl": null,
+ "lang": "mr",
+ "name": {
+  "mr": "दोशी डेंटल क्लिनिक",
+  "hi": "दोशी डेंटल क्लिनिक",
+  "en": "Doshi Dental Clinic"
+ },
+ "fullName": {
+  "mr": "दोशी डेंटल क्लिनिक आणि ऑर्थोडोंटिक सेंटर",
+  "hi": "दोशी डेंटल क्लिनिक और ऑर्थोडॉन्टिक सेंटर",
+  "en": "Doshi Dental Clinic and Orthodontic Centre"
+ },
+ "area": {
+  "mr": "निराला बाजार, छत्रपती संभाजीनगर",
+  "hi": "निराला बाज़ार, छत्रपति संभाजीनगर",
+  "en": "Nirala Bazar, Chhatrapati Sambhajinagar"
+ },
+ "headline": {
+  "mr": [
+   "ब्रेसेस आणि दंत उपचार,",
+   "तुमच्या वेळेनुसार"
+  ],
+  "hi": [
+   "ब्रेसेस और दाँतों का इलाज,",
+   "आपके समय पर"
+  ],
+  "en": [
+   "Braces and dental care",
+   "on your time"
+  ]
+ },
+ "headlineShort": {
+  "mr": "ब्रेसेस आणि दंत उपचार",
+  "hi": "ब्रेसेस और दाँतों का इलाज",
+  "en": "Braces and Dental Care"
+ },
+ "hero": "braces",
+ "phones": [
+  "0240 2338498",
+  "94231 53602"
+ ],
+ "whatsapp": null,
+ "owner": null,
+ "instagram": "doshidentalclinic",
+ "google": "https://search.google.com/local/writereview?placeid=ChIJhZ80PXKY2zsReb3TAYF1ODI",
+ "reviews": {
+  "show": true,
+  "stars": 4.9,
+  "count": 492,
+  "at": "2026-12-29",
+  "link": "https://www.google.com/maps?cid=3618771497534078329",
+  "topics": [
+   {
+    "n": 13,
+    "name": {
+     "mr": "विनम्र कर्मचारी",
+     "hi": "विनम्र कर्मचारी",
+     "en": "Polite staff"
+    }
+   },
+   {
+    "n": 7,
+    "name": {
+     "mr": "ब्रेसेस आणि ऑर्थोडोंटिक उपचार",
+     "hi": "ब्रेसेस और ऑर्थोडॉन्टिक उपचार",
+     "en": "Orthodontic treatment"
+    }
+   },
+   {
+    "n": 5,
+    "name": {
+     "mr": "रूट कॅनाल",
+     "hi": "रूट कैनाल",
+     "en": "Root canal"
+    }
+   }
+  ]
+ },
+ "address": {
+  "confirmed": false,
+  "lines": {
+   "mr": [
+    "शकुंतल, क्रांती चौक, नूतन कॉलनी",
+    "निराला बाजार, छत्रपती संभाजीनगर 431001"
+   ],
+   "hi": [
+    "शकुंतल, क्रांति चौक, नूतन कॉलोनी",
+    "निराला बाज़ार, छत्रपति संभाजीनगर 431001"
+   ],
+   "en": [
+    "Shakuntal, Kranti Chowk, Nutan Colony",
+    "Nirala Bazar, Chhatrapati Sambhajinagar 431001"
+   ]
+  },
+  "landmark": {
+   "mr": "पंजाब अँड सिंध बँकेशेजारी",
+   "hi": "पंजाब एंड सिंध बैंक के पास",
+   "en": "Beside Punjab and Sind Bank"
+  },
+  "mapSearch": "Doshi Dental Clinic, Shakuntal, Nutan Colony, Chhatrapati Sambhajinagar 431001"
+ },
+ "place": {
+  "id": "ChIJhZ80PXKY2zsReb3TAYF1ODI",
+  "lat": 19.877558,
+  "lng": 75.3283453,
+  "from": {
+   "lat": 19.87309,
+   "lng": 75.32849
+  },
+  "names": {
+   "Paithangate Road": {
+    "mr": "पैठणगेट रोड",
+    "hi": "पैठणगेट रोड",
+    "at": {
+     "lat": 19.8757,
+     "lng": 75.32845
+    },
+    "beside": true
+   },
+   "Nirala Bazar Road": {
+    "mr": "निराला बाजार रोड",
+    "hi": "निराला बाज़ार रोड",
+    "at": {
+     "lat": 19.8783,
+     "lng": 75.3259
+    }
+   },
+   "Jalna Road": {
+    "mr": "जालना रोड",
+    "hi": "जालना रोड",
+    "at": {
+     "lat": 19.8741,
+     "lng": 75.3309
+    }
+   },
+   "Tilak Road": {
+    "mr": "टिळक रोड",
+    "hi": "तिलक रोड"
+   },
+   "Kranti Chowk": {
+    "mr": "क्रांती चौक",
+    "hi": "क्रांति चौक",
+    "at": {
+     "lat": 19.87305,
+     "lng": 75.32745
+    },
+    "flat": true
+   }
+  }
+ },
+ "hours": {
+  "confirmed": false,
+  "sessions": [
+   [
+    "11:00",
+    "13:30"
+   ],
+   [
+    "17:30",
+    "21:00"
+   ]
+  ],
+  "closed": [
+   0
+  ],
+  "holidays": []
+ },
+ "doctors": [
+  {
+   "id": "d1",
+   "name": {
+    "mr": "डॉ. उमल दोशी",
+    "hi": "डॉ. उमल दोशी",
+    "en": "Dr. Umal Doshi"
+   },
+   "qualification": null,
+   "registration": null,
+   "off": []
+  },
+  {
+   "id": "d2",
+   "name": {
+    "mr": "डॉ. पूजा दोशी",
+    "hi": "डॉ. पूजा दोशी",
+    "en": "Dr. Pooja Doshi"
+   },
+   "qualification": null,
+   "registration": null,
+   "off": []
+  }
+ ],
+ "booking": {
+  "on": true,
+  "step": 30,
+  "notice": 45,
+  "ahead": 45
+ },
+ "queue": {
+  "home": true,
+  "minutes": 12
+ },
+ "ratings": {
+  "show": false
+ }
+}

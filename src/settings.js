@@ -5,6 +5,7 @@ import { mobile } from './visits.js';
 const LINE = 120;
 const DOCTORS = 12;
 const HOLIDAYS = 60;
+const QUOTES = 6;
 const tidy = (text, most = LINE) => (typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, most) : '');
 const isTime = (text) => /^([01]\d|2[0-3]):[0-5]\d$/.test(text ?? '');
 const between = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
@@ -23,8 +24,8 @@ const newId = (doctors) => {
   for (let i = 1; ; i++) if (!doctors.some((doctor) => doctor.id === `d${i}`)) return `d${i}`;
 };
 
-// Returns { errors: { field: code } }, or { clinic } ready to be saved.
-export function change(clinic, input) {
+// Returns { errors: { field: code } }, or { clinic } ready to be saved. today: the day the rating on Google was read.
+export function change(clinic, input, today = null) {
   const errors = {};
   const next = structuredClone(clinic);
   const inEach = (field, given, most) => {
@@ -89,6 +90,23 @@ export function change(clinic, input) {
   next.queue = { ...clinic.queue, home: queue.home === true, minutes: queue.minutes };
   next.ratings = { ...clinic.ratings, show: ratings.show === true };
 
+  // The rating on Google, as the clinic reads it there, and words of patients who have agreed to it.
+  if (input.reviews) {
+    const { reviews } = input;
+    const stars = Number(phoneDigits(reviews.stars).replace(',', '.'));
+    const count = Number(phoneDigits(reviews.count).replace(/[,\s]/g, ''));
+    const words = (Array.isArray(reviews.words) ? reviews.words : []).slice(0, QUOTES).map((quote) => ({ name: tidy(quote?.name, 40), words: tidy(quote?.words, 300) })).filter((quote) => quote.name || quote.words);
+    const filled = reviews.show === true || words.length > 0 || Boolean(phoneDigits(reviews.stars) || phoneDigits(reviews.count));
+    if (filled && !(stars >= 1 && stars <= 5)) errors.stars = 'stars';
+    if (filled && !between(count, 1, 1_000_000)) errors.count = 'count';
+    if (words.some((quote) => !quote.name || !quote.words)) errors.quotes = 'quotes';
+    const old = clinic.reviews;
+    const rounded = Math.round(stars * 10) / 10;
+    next.reviews = filled ? { ...old, show: reviews.show === true, stars: rounded, count, at: old?.stars === rounded && old.count === count ? old.at : today, words } : null;
+  }
+  // The made up visits go when the clinic starts. They do not come back.
+  if (clinic.sample === 'visits' && input.sample === false) delete next.sample;
+
   // The website shows "Clinic to confirm" beside these until the clinic says they are right.
   if (input.confirmed === true) {
     next.address.confirmed = true;
@@ -97,8 +115,8 @@ export function change(clinic, input) {
   return Object.keys(errors).length ? { errors } : { clinic: next };
 }
 
-export function save(store, input) {
-  const result = change(store.read('clinic'), input ?? {});
+export function save(store, input, today) {
+  const result = change(store.read('clinic'), input ?? {}, today);
   if (result.clinic) store.write('clinic', result.clinic);
   return result;
 }

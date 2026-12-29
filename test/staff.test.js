@@ -7,7 +7,7 @@ import { TREATMENTS } from '../src/treatments.js';
 import { openSite, sampleClinic } from '../tools/trial-site.js';
 
 const PAGES = ['today', 'today?on=2026-12-28', 'today?on=nonsense', 'today?doctor=d2', 'new', 'queue', 'messages', 'assistant', 'ratings', 'ratings?stars=5', 'report', 'report?on=2026-12-25', 'settings', 'more',
-  'bills', 'day', 'complaints', 'rates', 'history', 'board', 'board?sheet=rights&paper=a4', 'trial'];
+  'people', 'bills', 'day', 'complaints', 'rates', 'history', 'board', 'board?sheet=rights&paper=a4', 'trial'];
 const LEFTOVER = /undefined|\[object|NaN|>null<|\{\w+\}/;
 let sample;
 let plain;
@@ -29,8 +29,8 @@ test('every staff page opens in every language, for a busy clinic and for a new 
 });
 
 test('staff screens need the PIN', async () => {
-  for (const page of PAGES) assert.equal((await sample.get(`/en/staff/${page}`)).headers.get('location'), '/en/staff', page);
-  for (const name of ['rates', 'queue', 'visits', 'messages', 'chats', 'settings', 'bills', 'complaints']) assert.equal((await sample.api(name, {}, {})).status, 401, name);
+  for (const page of PAGES) assert.equal((await sample.get(`/en/staff/${page}`)).headers.get('location'), '/en/sign-in?as=staff', page);
+  for (const name of ['rates', 'queue', 'visits', 'messages', 'chats', 'settings', 'bills', 'complaints', 'people', 'patient']) assert.equal((await sample.api(name, {}, {})).status, 401, name);
   assert.equal((await fetch(`${sample.base}/api/photo?doctor=d1`, { method: 'POST', body: 'x' })).status, 401);
   assert.equal((await plain.signIn('nope')).status, 401);
   const good = await plain.signIn();
@@ -44,7 +44,7 @@ test('staff screens need the PIN', async () => {
 
 test('on the internet, behind HTTPS: the browser sends the sign in over HTTPS only, and wrong PINs count for each visitor', async () => {
   const at = await openSite({ behindProxy: true });
-  const from = (visitor, pin, more = {}) => at.send('/en/staff/sign-in', { pin }, { 'x-forwarded-for': `10.9.9.9, ${visitor}`, 'x-forwarded-proto': 'https', ...more });
+  const from = (visitor, pin, more = {}) => at.signIn(pin, 'doctor', { 'x-forwarded-for': `10.9.9.9, ${visitor}`, 'x-forwarded-proto': 'https', ...more });
   assert.match((await from('203.0.113.1', at.pin)).headers.get('set-cookie'), /^staff=[\w-]{32}; .*HttpOnly; SameSite=Strict; .*; Secure$/);
   assert.doesNotMatch((await from('203.0.113.1', at.pin, { 'x-forwarded-proto': 'http' })).headers.get('set-cookie'), /Secure/);
   for (let i = 0; i < 5; i++) await from('203.0.113.2', '0');
@@ -52,12 +52,7 @@ test('on the internet, behind HTTPS: the browser sends the sign in over HTTPS on
   assert.ok((await from('203.0.113.3', at.pin)).headers.get('set-cookie'), 'and nobody else is');
   at.close();
   // Without a proxy in front, what a visitor writes about themself is not believed.
-  assert.doesNotMatch((await plain.send('/en/staff/sign-in', { pin: plain.pin }, { 'x-forwarded-proto': 'https' })).headers.get('set-cookie'), /Secure/);
-});
-
-test('signing in leads to the day, or first to the rate list when there are no rates yet', async () => {
-  assert.equal((await sample.signIn()).headers.get('location'), '/en/staff/today');
-  assert.equal((await plain.signIn()).headers.get('location'), '/en/staff/rates');
+  assert.doesNotMatch((await plain.signIn(plain.pin, 'doctor', { 'x-forwarded-proto': 'https' })).headers.get('set-cookie'), /Secure/);
 });
 
 test('another website cannot press the buttons, and nonsense is refused', async () => {
@@ -67,7 +62,7 @@ test('another website cannot press the buttons, and nonsense is refused', async 
   const broken = await fetch(`${sample.base}/api/queue`, { method: 'POST', headers: { cookie, 'Content-Type': 'application/json' }, body: '{' });
   assert.equal(broken.status, 400);
   assert.equal((await sample.api('rates', { items: 'x'.repeat(300_000) })).status, 413);
-  for (const name of ['visits', 'messages', 'chats', 'settings', 'rates', 'bills', 'complaints', 'queue']) {
+  for (const name of ['visits', 'messages', 'chats', 'settings', 'rates', 'bills', 'complaints', 'queue', 'people', 'patient']) {
     for (const body of [{}, { action: 'constructor' }, { action: 'toString', code: 'x' }, []]) {
       const { status } = await sample.api(name, body);
       assert.ok([409, 422].includes(status), `${name} ${JSON.stringify(body)} answers ${status}`);
@@ -164,7 +159,7 @@ test('billing pages open in every state and language, and only for staff', async
   assert.equal((await site.get(`/en/staff/bills/${closed}/change`, { cookie })).status, 303);
   assert.equal((await site.get('/en/staff/bills/999', { cookie })).status, 404);
   // Without the PIN there is nothing to see.
-  for (const page of pages) assert.equal((await site.get(`/en/staff/${page}`)).headers.get('location'), '/en/staff', page);
+  for (const page of pages) assert.equal((await site.get(`/en/staff/${page}`)).headers.get('location'), '/en/sign-in?as=staff', page);
   site.close();
 });
 

@@ -1,0 +1,153 @@
+{
+ "versions": [
+  {
+   "id": 1,
+   "at": null,
+   "items": [
+    {
+     "id": "consultation",
+     "group": "consult",
+     "name": {
+      "mr": "सल्ला आणि तपासणी",
+      "hi": "परामर्श और जाँच",
+      "en": "Consultation and check up"
+     },
+     "unit": "visit",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "braces",
+     "group": "braces",
+     "name": {
+      "mr": "ब्रेसेस, दातांची तार",
+      "hi": "ब्रेसेस, दाँतों का तार",
+      "en": "Dental braces"
+     },
+     "unit": "full",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "aligners",
+     "group": "braces",
+     "name": {
+      "mr": "पारदर्शक अलाइनर्स",
+      "hi": "पारदर्शी अलाइनर",
+      "en": "Clear aligners"
+     },
+     "unit": "full",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "retainer",
+     "group": "braces",
+     "name": {
+      "mr": "रिटेनर",
+      "hi": "रिटेनर",
+      "en": "Retainer"
+     },
+     "unit": "jaw",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "scaling",
+     "group": "clean",
+     "name": {
+      "mr": "दातांची स्वच्छता (स्केलिंग, पॉलिशिंग)",
+      "hi": "दाँतों की सफ़ाई (स्केलिंग, पॉलिशिंग)",
+      "en": "Scaling and polishing"
+     },
+     "unit": "sitting",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "whitening",
+     "group": "clean",
+     "name": {
+      "mr": "दात पांढरे करणे",
+      "hi": "दाँत सफ़ेद करना",
+      "en": "Teeth whitening"
+     },
+     "unit": "sitting",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "rootcanal",
+     "group": "repair",
+     "name": {
+      "mr": "रूट कॅनाल उपचार",
+      "hi": "रूट कैनाल उपचार",
+      "en": "Root canal treatment"
+     },
+     "unit": "tooth",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "cap",
+     "group": "repair",
+     "name": {
+      "mr": "दाताची कॅप (क्राऊन)",
+      "hi": "दाँत की कैप (क्राउन)",
+      "en": "Tooth cap (crown)"
+     },
+     "unit": "tooth",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "implant",
+     "group": "repair",
+     "name": {
+      "mr": "डेंटल इम्प्लांट",
+      "hi": "डेंटल इम्प्लांट",
+      "en": "Dental implant"
+     },
+     "unit": "tooth",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "denture",
+     "group": "repair",
+     "name": {
+      "mr": "कवळी (कृत्रिम दात)",
+      "hi": "नकली दाँत (डेन्चर)",
+      "en": "Dentures"
+     },
+     "unit": "both",
+     "min": null,
+     "max": null,
+     "included": []
+    },
+    {
+     "id": "smile",
+     "group": "repair",
+     "name": {
+      "mr": "स्माईल मेकओव्हर",
+      "hi": "स्माइल मेकओवर",
+      "en": "Smile makeover"
+     },
+     "unit": "full",
+     "min": null,
+     "max": null,
+     "included": []
+    }
+   ]
+  }
+ ]
+}

@@ -61,15 +61,34 @@ export function fullness(clinic, visits, day) {
   return room ? { used, room, share: Math.min(1, used / room) } : { used, room: 0, share: 0 };
 }
 
-// Every step of one day: how many visits could take place then, and how many are booked.
-export function stepsOf(clinic, visits, day) {
-  const { step, together } = rulesOf(clinic);
-  const room = clinic.doctors.filter((doctor) => works(doctor, day)).length * together;
+// The day the home page shows: today until the last session is over, then the next day the clinic is open. Or null.
+function shownDay(clinic, now) {
+  const today = dayKey(now);
+  for (let i = 0; i < 14; i++) {
+    const day = addDays(today, i);
+    const last = sessionsOn(clinic.hours, day).at(-1);
+    if (last && (i || minuteOfDay(now) < last[1])) return day;
+  }
+  return null;
+}
+
+// That day as everybody may see it: every step of it, and for each dentist who works then whether they are taken.
+// 0: free. 1: somebody's visit begins. 2: it goes on. There is no name in it, so it is safe to send to any screen.
+export function dayState(clinic, visits, now) {
+  const day = shownDay(clinic, now);
+  if (!day) return null;
+  const { step, notice, together } = rulesOf(clinic);
+  const doctors = clinic.doctors.filter((doctor) => works(doctor, day)).map(({ id }) => id);
   const mine = visits.filter((visit) => visit.holds && visit.day === day);
-  return sessionsOn(clinic.hours, day).flatMap(([from, to]) => Array.from({ length: Math.floor((to - from) / step) }, (_, i) => {
-    const time = from + i * step;
-    return { time, room, used: Math.min(room, mine.filter((visit) => visit.time < time + step && visit.time + visit.minutes > time).length) };
-  }));
+  // A time that is being offered to somebody on the waiting list is kept for them.
+  const held = [...mine, ...visits.flatMap(({ offer }) => (offer?.day === day && offer.until > now ? [offer] : []))];
+  const look = (id, time) => {
+    const here = held.filter((visit) => visit.doctor === id && visit.time < time + step && visit.time + visit.minutes > time);
+    return here.length < together ? 0 : here.some((visit) => visit.time >= time) ? 1 : 2;
+  };
+  const steps = sessionsOn(clinic.hours, day).map(([from, to]) => Array.from({ length: Math.floor((to - from) / step) }, (_, i) => from + i * step)
+    .map((time) => [time, ...doctors.map((id) => look(id, time))]));
+  return { day, today: dayKey(now), step, notice, doctors, booked: mine.length, share: Math.round(fullness(clinic, visits, day).share * 100), sessions: steps };
 }
 
 // The next free time from today or a later day on, or null.

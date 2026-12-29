@@ -1,4 +1,5 @@
 // One person's place in the queue, live: how many are before them, when to start, and when it is their turn.
+import { askAlert, dropAlert } from './alert.js';
 import { allowSound, chime } from './chime.js';
 import { clinicTime, fill, lang, num, onQueue } from './live.js';
 import { LAST_STAGES, lineOf, placeOf } from './place.js';
@@ -91,16 +92,6 @@ function drawLine() {
 
 /* Alerts: a real notification where the browser allows it, otherwise a sound while the page is open. */
 
-const bytes = (text) => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (letter) => letter.charCodeAt(0));
-async function subscribe() {
-  if (!('PushManager' in window) || !('Notification' in window) || !('serviceWorker' in navigator)) return 'page';
-  if (await Notification.requestPermission() !== 'granted') return 'refused';
-  const worker = await navigator.serviceWorker.ready;
-  const subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(panel.dataset.key) });
-  const link = panel.dataset.link.endsWith('=') ? `${panel.dataset.link}${token}` : panel.dataset.link;
-  const response = await fetch('/api/alert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription, token, lang, link }) });
-  return response.ok ? 'push' : 'page';
-}
 const button = panel && part('alert-switch');
 button?.addEventListener('click', async () => {
   alerts = !alerts;
@@ -108,19 +99,13 @@ button?.addEventListener('click', async () => {
   const note = part('alert-note');
   if (!alerts) {
     note.textContent = words.alert.page;
-    const worker = await navigator.serviceWorker?.getRegistration();
-    const old = await worker?.pushManager?.getSubscription();
-    if (old) {
-      await fetch('/api/alert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: old, off: true }) }).catch(() => {});
-      await old.unsubscribe();
-    }
-    return;
+    return dropAlert({ token });
   }
   await allowSound();
   note.textContent = words.alert.on;
   let way = 'page';
   try {
-    way = await subscribe();
+    way = await askAlert(panel.dataset.key, { token, lang, link: panel.dataset.link.endsWith('=') ? `${panel.dataset.link}${token}` : panel.dataset.link });
   } catch { /* This browser cannot do it here. The page still rings. */ }
   if (alerts) note.textContent = words.alert[way];
 });

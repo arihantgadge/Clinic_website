@@ -7,6 +7,7 @@ const $ = (selector, root = form) => root.querySelector(selector);
 const all = (selector, root = form) => [...root.querySelectorAll(selector)];
 const bar = $('.save');
 const doctors = () => all('[data-doctor]');
+const quotes = () => all('[data-quotes] > [data-quote]');
 
 /* What is on the page now */
 
@@ -32,6 +33,8 @@ function collect() {
     booking: { on: form.elements.on.checked, step: number('step'), notice: number('notice'), ahead: number('ahead') },
     queue: { home: form.elements.home.checked, minutes: number('minutes') },
     ratings: { show: form.elements.show.checked },
+    reviews: { show: form.elements.reviewsShow.checked, stars: text('stars'), count: text('count'), words: quotes().map((row) => ({ name: $('[data-quote-name]', row).value, words: $('[data-quote-words]', row).value })) },
+    sample: form.elements.sample?.checked,
     confirmed: form.elements.confirmed?.checked === true,
   };
 }
@@ -62,7 +65,7 @@ function wrong(name, message, code) {
   // The line stands right after the fields it speaks about.
   const field = line.closest('.field') ?? line.previousElementSibling;
   // Of three languages only the empty ones are marked.
-  for (const input of all('.input', field ?? line)) invalid(input, message && !(code === 'three' && input.value.trim()));
+  for (const input of all('.input', field ?? line)) invalid(input, message && !(['three', 'quotes'].includes(code) && input.value.trim()));
   return field ?? line;
 }
 function clearErrors() {
@@ -103,6 +106,14 @@ $('[data-doctor-add]').addEventListener('click', () => {
   look();
 });
 
+/* Words of patients */
+
+$('[data-quote-add]').addEventListener('click', () => {
+  $('[data-quotes]').append($('#quote').content.cloneNode(true));
+  $('.input', quotes().at(-1)).focus();
+  look();
+});
+
 // The browser makes the photo small, so a phone picture of 5 MB goes out as about 60 KB.
 async function smaller(file) {
   const picture = await createImageBitmap(file);
@@ -133,6 +144,10 @@ form.addEventListener('change', (event) => {
 });
 form.addEventListener('click', (event) => {
   const row = event.target.closest('[data-doctor]');
+  if (event.target.closest('[data-quote-remove]')) {
+    event.target.closest('[data-quote]').remove();
+    look();
+  }
   if (row && event.target.closest('[data-photo-remove]')) savePhoto(row);
   if (row && event.target.closest('[data-doctor-remove]')) {
     row.remove();

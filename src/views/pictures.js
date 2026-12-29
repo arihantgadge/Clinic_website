@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { html } from '../html.js';
+import { html, raw } from '../html.js';
 
 const folder = (name) => path.join(import.meta.dirname, '../../public', name);
 const filesIn = (name, kind) => fs.readdirSync(folder(name)).filter((file) => kind.test(file)).sort();
@@ -24,8 +24,15 @@ export const filmLink = (name) => `/video/${name}.webm?${FILM_VERSION}`;
 export const iconLink = (small) => `/img/icon${small ? '-small' : ''}.png?${VERSION}`;
 
 // The name of the treatment always stands beside it, so a screen reader can skip the picture.
-export const picture = (name, eager = false) => html`<img class="picture" src="${pictureLink(name)}" width="160" height="160" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
+// wide: how wide it is shown, such as '12rem'. A phone or a sharp screen then takes the large file, so nothing is stretched.
+export const picture = (name, eager = false, wide = null) => html`<img class="picture" src="${pictureLink(name)}" ${wide && raw(`srcset="${pictureLink(name)} 160w, ${pictureLink(name, false)} 560w" sizes="${wide}"`)} width="160" height="160" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
 export const largePicture = (name) => html`<img class="picture" src="${pictureLink(name, false)}" width="560" height="560" alt="" decoding="sync" draggable="false">`;
+
+// The pictures of the braces care tips have their own background and fill their place. Three of them also move.
+export const CARE = ['brush', 'under', 'hard', 'sticky', 'sore', 'loose', 'visits', 'sport', 'retainer'];
+const CARE_FILE = { hard: 'food' };
+const careFile = (key) => `care-${CARE_FILE[key] ?? key}`;
+export const carePicture = (key, wide, film = false) => html`<span class="tip-picture" ${film && raw(`data-tip-film="${filmLink(careFile(key))}"`)}><img src="${pictureLink(careFile(key))}" srcset="${pictureLink(careFile(key))} 480w, ${pictureLink(careFile(key), false)} 960w" sizes="${wide}" width="960" height="600" alt="" loading="lazy" decoding="async"></span>`;
 
 // The teeth that move into line while the page scrolls.
 export const STRAIGHT = Array.from({ length: 24 }, (_, i) => `straight-${String(i).padStart(2, '0')}`);

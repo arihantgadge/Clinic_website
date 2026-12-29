@@ -38,6 +38,19 @@ export const MESSAGE_TEXT = {
     '*{clinic}* में आने के लिए धन्यवाद। आपका अनुभव कैसा रहा? एक मिनट में बताएँ: {link}',
     'thank you for coming to *{clinic}*. How was your visit? It takes a minute: {link}',
   ],
+  soon: [
+    '*{clinic}* मध्ये तुमची वेळ साधारण {minutes} मिनिटांत आहे.',
+    '*{clinic}* में आपका समय लगभग {minutes} मिनट में है।',
+    'your appointment at *{clinic}* is in about {minutes} minutes.',
+  ],
+  way: ['क्लिनिकचा रस्ता: {map}', 'क्लिनिक का रास्ता: {map}', 'The way to the clinic: {map}'],
+  late: ['येणे जमत नसेल तर इथे कळवा: {link}', 'आना संभव न हो तो यहाँ बताएँ: {link}', 'Cannot come? Tell us here: {link}'],
+  review: [
+    '*{clinic}* मध्ये आल्याबद्दल धन्यवाद. एक मिनिट असेल तर तुमचा अनुभव गूगलवर लिहा: {review}',
+    '*{clinic}* में आने के लिए धन्यवाद। एक मिनट हो तो अपना अनुभव गूगल पर लिखें: {review}',
+    'thank you for coming to *{clinic}*. If you have a minute, please write about your visit on Google: {review}',
+  ],
+  insta: ['इन्स्टाग्रामवर आम्हाला भेटा: {insta}', 'इंस्टाग्राम पर हमसे मिलें: {insta}', 'Find us on Instagram: {insta}'],
   stop: ['संदेश नको असतील तर STOP लिहा.', 'संदेश नहीं चाहिए तो STOP लिखें।', 'Reply STOP to get no more messages.'],
   // What a patient's own WhatsApp opens with when they write to the clinic from the website.
   toClinic: [

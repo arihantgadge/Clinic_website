@@ -39,10 +39,14 @@ export async function openSite({ clinic = plainClinic(), now = '2026-12-26T06:40
   const get = (url, headers = {}) => fetch(base + url, { headers, redirect: 'manual' });
   const page = async (url, headers) => (await get(url, headers)).text();
   const send = (url, fields, headers = {}) => fetch(base + url, { method: 'POST', body: new URLSearchParams(fields), headers, redirect: 'manual' });
-  await get('/en/staff'); // The first look at the staff area makes the PIN.
-  const { pin } = read('staff');
-  const signIn = (value = pin) => send('/en/staff/sign-in', { pin: value });
-  const cookie = (await signIn()).headers.get('set-cookie').split(';')[0];
+  await get('/en/sign-in'); // The first look at the door makes the PINs.
+  const pinOf = (role) => read('staff').people.find((one) => one.role === role).pin;
+  const [pin, staffPin] = [pinOf('doctor'), pinOf('staff')];
+  const signIn = (value = pin, as = 'doctor', headers = {}) => send('/en/sign-in', { as, pin: value }, headers);
+  const cookieOf = (response) => response.headers.get('set-cookie').split(';')[0];
+  // A doctor may do everything, so most tests sign in as one.
+  const cookie = cookieOf(await signIn());
+  const staffCookie = cookieOf(await signIn(staffPin, 'staff'));
   // What a button in the staff area sends. headers: null for somebody who is not signed in.
   const api = async (name, body, headers = { cookie }) => {
     const response = await fetch(`${base}/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
@@ -50,7 +54,7 @@ export async function openSite({ clinic = plainClinic(), now = '2026-12-26T06:40
   };
   const visits = () => fs.readdirSync(dir).filter((file) => file.startsWith('visits-')).flatMap((file) => read(file.slice(0, -5)).visits);
   return {
-    app, base, dir, time, pin, cookie, read, write, get, page, send, signIn, api, visits,
+    app, base, dir, time, pin, staffPin, cookie, staffCookie, cookieOf, read, write, get, page, send, signIn, api, visits,
     visitOf: (code) => visits().find((visit) => visit.code === code),
     // What a person can read on a page: no tags, no scripts, no drawings.
     words: async (url, headers) => (await page(url, headers)).replace(/<(svg|script|style|template)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]*>/g, ' ').replaceAll('&amp;', '&').replaceAll('&quot;', '"').replace(/\s+/g, ' '),

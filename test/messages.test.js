@@ -88,6 +88,55 @@ test('a booking is confirmed once, reminded once, and thanked for after the visi
   site.close();
 });
 
+const valuesOf = ({ template }) => template.components[0].parameters.map(({ text }) => text);
+const at = (day, clock) => Date.parse(`${day}T${clock}:00+05:30`);
+
+test('a booking is confirmed at once, and half an hour before the visit comes the last word with the way to the clinic', async () => {
+  const { site, fetcher, book } = await open();
+  const code = await book('Asha Patil', '9876543210', MONDAY, 660);
+  for (let i = 0; i < 50 && !fetcher.sent.length; i++) await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(fetcher.templates(), [['clinic_booked', '+919876543210', 'en']], 'without waiting for the next round');
+  site.time.now = at('2026-12-27', '17:01');
+  await site.app.tick();
+  site.time.now = at(MONDAY, '10:29');
+  await site.app.tick();
+  assert.equal(fetcher.sent.length, 2);
+  site.time.now = at(MONDAY, '10:30');
+  await site.app.tick();
+  await site.app.tick();
+  assert.deepEqual(fetcher.templates().slice(1), [['clinic_remind', '+919876543210', 'en'], ['clinic_soon', '+919876543210', 'en']]);
+  const [name, , minutes, about, way, link] = valuesOf(fetcher.sent[2]);
+  assert.deepEqual([name, minutes, link], ['Asha Patil', '30', `https://test.example/en/visit/${code}`]);
+  assert.match(about, /Mon 28 Dec, 11 am/);
+  assert.match(way, /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1/);
+  // A visit that was moved gets a new last word. One that was cancelled, or booked ten minutes before, gets none.
+  await site.send(`/en/visit/${code}/change`, { on: MONDAY, at: 750 });
+  const cookie = (await site.signIn()).headers.get('set-cookie').split(';')[0];
+  await site.api('visits', { action: 'book', name: 'Late Person', phone: '9876543211', lang: 'en', day: MONDAY, time: 660 }, { cookie });
+  const gone = await book('Gone Person', '9876543212', MONDAY, 720);
+  site.time.now = at(MONDAY, '11:20');
+  await site.send(`/en/visit/${gone}`, { do: 'cancel' });
+  site.time.now = at(MONDAY, '12:05');
+  await site.app.tick();
+  assert.deepEqual(fetcher.sent.filter(({ template }) => template.name === 'clinic_soon').map(({ to }) => to), ['+919876543210', '+919876543210']);
+  site.close();
+});
+
+test('everybody who came is asked for a review on Google and shown the Instagram page', async () => {
+  const google = 'https://search.google.com/local/writereview?placeid=test';
+  const { site, fetcher, book } = await open({ google, instagram: 'test.clinic' });
+  const code = await book('Asha Patil', '9876543210', MONDAY, 660, 'hi');
+  site.time.now = at(MONDAY, '10:55');
+  const cookie = (await site.signIn()).headers.get('set-cookie').split(';')[0];
+  await site.api('visits', { action: 'arrived', code }, { cookie });
+  site.time.now = at(MONDAY, '13:10');
+  await site.app.tick();
+  const last = fetcher.sent.at(-1);
+  assert.equal(last.template.name, 'clinic_thanks');
+  assert.deepEqual(valuesOf(last), ['Asha Patil', 'Test Dental Clinic', google, 'https://www.instagram.com/test.clinic/']);
+  site.close();
+});
+
 test('a cancelled time is offered on WhatsApp to the first on the waiting list', async () => {
   const { site, fetcher, book } = await open();
   const code = await book('Asha Patil', '9876543210', MONDAY, 660);
@@ -103,8 +152,8 @@ test('a message that cannot go out is tried three times and then waits for staff
   const real = console.error;
   console.error = () => {};
   const { site, fetcher, book } = await open();
-  await book('Asha Patil', '9876543210', MONDAY, 660);
   fetcher.broken = true;
+  await book('Asha Patil', '9876543210', MONDAY, 660);
   for (let i = 0; i < 6; i++) await site.app.tick();
   console.error = real;
   assert.equal(fetcher.sent.length, 3);

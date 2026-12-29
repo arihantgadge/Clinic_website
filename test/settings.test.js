@@ -40,6 +40,56 @@ test('numbers and links are tidied', () => {
   assert.equal(change(plainClinic(), { ...given(), confirmed: true }).clinic.address.confirmed, true);
 });
 
+test('the rating on Google and words of patients: typed in by the clinic, shown when it wants', async () => {
+  const today = '2026-12-26';
+  const errorsWith = (reviews) => Object.keys(change(plainClinic(), { ...given(), reviews }, today).errors ?? {});
+  assert.deepEqual(errorsWith({ show: false, stars: '', count: '', words: [] }), []);
+  assert.deepEqual(errorsWith({ show: true, stars: '', count: '' }), ['stars', 'count']);
+  for (const stars of ['0', '5.1', 'five']) assert.deepEqual(errorsWith({ show: true, stars, count: '12' }), ['stars'], stars);
+  for (const count of ['0', '1.5', '-3']) assert.deepEqual(errorsWith({ show: true, stars: '4.9', count }), ['count'], count);
+  assert.deepEqual(errorsWith({ show: true, stars: '4.9', count: '12', words: [{ name: 'Asha', words: '' }] }), ['quotes']);
+  const { clinic } = change(plainClinic(), { ...given(), reviews: { show: true, stars: '४.९', count: '1,204', words: [{ name: ' Asha ', words: 'Kind  people.' }, { name: '', words: '' }] } }, today);
+  assert.deepEqual(clinic.reviews, { show: true, stars: 4.9, count: 1204, at: today, words: [{ name: 'Asha', words: 'Kind people.' }] });
+  // The date stands for the numbers. It stays when only something else changes.
+  const later = change(clinic, { ...given(clinic), reviews: { ...clinic.reviews, stars: '4.9', count: '1204', show: false } }, '2027-02-01').clinic;
+  assert.deepEqual([later.reviews.at, later.reviews.show], [today, false]);
+  assert.equal(change(clinic, { ...given(clinic), reviews: { ...clinic.reviews, stars: '4.8', count: '1300' } }, '2027-02-01').clinic.reviews.at, '2027-02-01');
+
+  const site = await openSite();
+  assert.doesNotMatch(await site.page('/en/'), /id="reviews"|hero-review/);
+  await site.api('settings', { ...given(), instagram: 'smile.dental', reviews: { show: true, stars: '4.9', count: '1204', words: [{ name: 'Asha', words: '<b>Kind</b> people.' }] } });
+  const home = await site.words('/en/');
+  assert.match(home, /4\.9 1204 reviews on Google/);
+  assert.match(home, /As of 26 December 2026/);
+  assert.match(home, /&lt;b&gt;Kind&lt;\/b&gt; people\. Asha/);
+  assert.match(home, /@smile\.dental/);
+  assert.match(await site.words('/mr/'), /गूगलवर १२०४ रिव्ह्यू/);
+  await site.api('settings', { ...given(), instagram: 'smile.dental', reviews: { show: false, stars: '4.9', count: '1204' } });
+  assert.doesNotMatch(await site.words('/en/'), /reviews on Google/);
+  assert.match(await site.words('/en/'), /@smile\.dental/, 'Instagram stays without the rating');
+  site.close();
+});
+
+test('made up visits go when the clinic starts, and do not come back', async () => {
+  const site = await openSite({ clinic: { ...plainClinic(), sample: 'visits' } });
+  await site.get('/en/');
+  const sampled = site.visits().length;
+  assert.ok(sampled > 50);
+  const [, free] = /name="at" value="(\d+)"(?![^>]*disabled)/.exec(await site.page('/en/book?on=2026-12-29'));
+  const booked = await site.send('/en/book', { do: 'book', name: 'Asha Patil', phone: '9876543210', on: '2026-12-29', at: free });
+  assert.equal(booked.status, 303);
+  assert.match(await site.page('/en/staff/settings', { cookie: site.cookie }), /name="sample"/);
+  await site.api('settings', { ...given(), sample: true });
+  assert.ok(site.visits().length > 50);
+  await site.api('settings', { ...given(), sample: false });
+  await site.get('/en/');
+  assert.deepEqual(site.visits().map(({ name }) => name), ['Asha Patil']);
+  assert.doesNotMatch(await site.page('/en/staff/settings', { cookie: site.cookie }), /name="sample"/);
+  await site.api('settings', { ...given(), sample: true });
+  assert.equal(site.read('clinic').sample, undefined);
+  site.close();
+});
+
 test('a dentist keeps their number and photo, and a new one gets a number nobody had', () => {
   const clinic = { ...plainClinic(), doctors: [{ id: 'd1', name: three('Dr. A'), photo: 'd1-00000000.jpg', off: [] }, { id: 'd3', name: three('Dr. C'), off: [] }] };
   const { clinic: next } = change(clinic, { ...given(clinic), doctors: [{ id: 'd1', name: three('Dr. A') }, { id: null, name: three('Dr. New') }, { id: 'd9', name: three('Dr. Odd') }] });

@@ -73,13 +73,16 @@ export async function push(subscription, message, { keys, contact, now, fetcher 
 const MAX_ALERTS = 500;
 export const loadAlerts = (store) => store.read('alerts', { alerts: [] }).alerts;
 
-export function askAlert(store, { subscription, token, lang, link }, queue) {
-  if (!queue.running || !Number.isInteger(token) || token < 1 || token > queue.issued) return { error: 'token' };
-  const alerts = loadAlerts(store).filter((alert) => alert.queue === queue.id && !(alert.token === token && alert.subscription.endpoint === subscription.endpoint));
+// One phone can ask about a token, and about a visit half an hour before it.
+const same = (alert, { subscription, token, visit }) => alert.subscription.endpoint === subscription.endpoint && (visit ? alert.visit === visit : alert.token === token);
+export function askAlert(store, { subscription, token, visit = null, lang, link }, queue) {
+  if (!visit && (!queue.running || !Number.isInteger(token) || token < 1 || token > queue.issued)) return { error: 'token' };
+  const alerts = loadAlerts(store).filter((alert) => (alert.visit || alert.queue === queue.id) && !same(alert, { subscription, token, visit }));
   if (alerts.length >= MAX_ALERTS) return { error: 'full' };
-  store.write('alerts', { alerts: [...alerts, { queue: queue.id, token, lang, link, subscription, told: 0 }] });
+  store.write('alerts', { alerts: [...alerts, { ...(visit ? { visit } : { queue: queue.id, token }), lang, link, subscription, told: 0 }] });
   return {};
 }
+export const hasAlert = (store, wanted) => loadAlerts(store).some((alert) => same(alert, wanted));
 
 // 1: the turn is close. 2: it is their turn.
 const stageOf = ({ token }, queue) => {
@@ -89,15 +92,18 @@ const stageOf = ({ token }, queue) => {
 };
 
 // Marks who is told now and returns them, so nobody is told the same thing twice.
-export function takeAlerts(store, queue) {
+// beginOf: when a visit begins if that is soon, 0 while it is not, and null when nobody needs to be told any more.
+export function takeAlerts(store, queue, beginOf) {
   const alerts = loadAlerts(store);
-  if (!queue.running || !alerts.length) return [];
-  const now = alerts.filter((alert) => alert.queue === queue.id && stageOf(alert, queue) > alert.told);
-  if (!now.length) return [];
-  for (const alert of now) alert.told = stageOf(alert, queue);
-  store.write('alerts', { alerts });
-  return now.map((alert) => ({ ...alert, ahead: queue.waiting.indexOf(alert.token) }));
+  const stages = new Map(alerts.map((alert) => [alert, alert.visit ? beginOf(alert.visit) : queue.running && alert.queue === queue.id ? stageOf(alert, queue) : 0]));
+  const due = alerts.filter((alert) => stages.get(alert) > alert.told);
+  const kept = alerts.filter((alert) => stages.get(alert) !== null);
+  if (!due.length && kept.length === alerts.length) return [];
+  for (const alert of due) alert.told = stages.get(alert);
+  store.write('alerts', { alerts: kept });
+  return due.map((alert) => ({ ...alert, ahead: queue.running ? queue.waiting.indexOf(alert.token) : -1 }));
 }
-export function dropAlert(store, { subscription }) {
-  store.write('alerts', { alerts: loadAlerts(store).filter((alert) => alert.subscription.endpoint !== subscription.endpoint) });
+// all: the phone wants no alerts at all any more, not only this one.
+export function dropAlert(store, wanted, all = false) {
+  store.write('alerts', { alerts: loadAlerts(store).filter((alert) => (all ? alert.subscription.endpoint !== wanted.subscription.endpoint : !same(alert, wanted))) });
 }

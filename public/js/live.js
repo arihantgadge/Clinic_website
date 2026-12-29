@@ -1,7 +1,5 @@
 // One open line to the clinic: every tap at the desk arrives here. Everything on the page that shows
 // the queue is filled in from it. Other scripts can listen too.
-import { placeOf } from './place.js';
-
 const DIGITS = { mr: 'mr-IN-u-nu-deva', hi: 'hi-IN-u-nu-latn', en: 'en-IN' };
 export const lang = document.documentElement.lang;
 const formats = Object.fromEntries(Object.entries(DIGITS).map(([code, locale]) => [code, new Intl.NumberFormat(locale, { useGrouping: false })]));
@@ -43,15 +41,6 @@ export function live() {
   const lines = document.querySelectorAll('[data-queue-line], [data-now], [data-ring]');
   if (!lines.length) return;
   const words = JSON.parse(document.querySelector('[data-live-words]')?.dataset.liveWords ?? 'null');
-  const phone = document.querySelector('[data-phone-token]');
-  let yours = Number(phone?.dataset.phoneToken);
-  // The phone on the home page stays with one person until they are inside, then goes on with the last in the line.
-  function follow(queue) {
-    const inLine = () => queue.waiting.includes(yours) || queue.current === yours;
-    if (!inLine()) yours = queue.waiting.at(-1) ?? queue.issued + 1;
-    phone.textContent = num(yours);
-    set('phone-line', inLine() ? placeOf(queue, { token: yours, words, num }).title : words.next);
-  }
   let wasRunning = null;
   onQueue((queue) => {
     if (!words) return;
@@ -68,6 +57,5 @@ export function live() {
     set('new-wait', fill(words.minutes, { n: num(queue.wait.length ? queue.wait.at(-1) + queue.minutes : 0) }));
     const done = queue.issued ? ((queue.issued - queue.waiting.length) / queue.issued) * 100 : 0;
     for (const ring of document.querySelectorAll('[data-ring]')) ring.setAttribute('stroke-dasharray', `${done.toFixed(1)} 100`);
-    if (phone) follow(queue);
   });
 }

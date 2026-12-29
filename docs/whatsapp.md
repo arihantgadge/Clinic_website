@@ -55,6 +55,10 @@ spare number first.
    }
    ```
 
+   On a host such as Railway, where nobody can write a file, give it five variables instead:
+   `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_SECRET`, `WHATSAPP_VERIFY` and, when all texts are
+   approved, `WHATSAPP_AUTOMATIC` with the value `yes`. They belong to the main clinic.
+
 6. In the app, under WhatsApp and Webhooks, open the configuration. Callback URL:
    `https://<the clinic's address>/hooks/whatsapp`. Verify token: the same word as `verify`.
    Press "Verify and save", then subscribe to the field `messages`.
@@ -62,19 +66,21 @@ spare number first.
 
 ## Let messages go out by themselves
 
-A clinic can start a chat only with a text Meta has approved. Add the eight texts below in WhatsApp
+A clinic can start a chat only with a text Meta has approved. Add the nine texts below in WhatsApp
 Manager under Message templates: the name exactly as written, the category "Utility", all three languages,
-and the samples. Meta decides about the category itself. A request for feedback counts as utility only when
-it speaks about the patient's own visit, as this one does.
+and the samples. Meta decides about the category itself. A text that also advertises becomes "Marketing",
+which costs more: `clinic_thanks` names the Instagram page, so expect that for this one.
+https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization
 
-When all are approved, set `"automatic": true` in `whatsapp.json`.
+When all are approved, set `"automatic": true` in `whatsapp.json`. A booking is then confirmed within seconds,
+and the reminder half an hour before the visit goes out on the minute.
 
 A message that does not go out is tried three times. After that it stands on the "Messages" page, where
 staff can send it with one tap. The reason is in the server's window.
 
 A patient who writes STOP gets no more messages.
 
-## The eight texts
+## The nine texts
 
 ### clinic_offer
 
@@ -159,6 +165,57 @@ Reply STOP to get no more messages.
 ```
 
 Samples: {{1}} `Asha Patil`, {{2}} `Demo Dental Clinic`, {{3}} `24`, {{4}} `2`, {{5}} `20`, {{6}} `https://clinic.example/en/visit/a1b2c3d4e5f6g`
+
+### clinic_soon
+
+Half an hour before the visit, with the way to the clinic in Google Maps.
+
+Marathi (`mr`)
+
+```text
+नमस्कार {{1}},
+*{{2}}* मध्ये तुमची वेळ साधारण {{3}} मिनिटांत आहे.
+
+{{4}}
+
+क्लिनिकचा रस्ता: {{5}}
+
+येणे जमत नसेल तर इथे कळवा: {{6}}
+
+संदेश नको असतील तर STOP लिहा.
+```
+
+Hindi (`hi`)
+
+```text
+नमस्ते {{1}},
+*{{2}}* में आपका समय लगभग {{3}} मिनट में है।
+
+{{4}}
+
+क्लिनिक का रास्ता: {{5}}
+
+आना संभव न हो तो यहाँ बताएँ: {{6}}
+
+संदेश नहीं चाहिए तो STOP लिखें।
+```
+
+English (`en`)
+
+```text
+Hello {{1}},
+your appointment at *{{2}}* is in about {{3}} minutes.
+
+{{4}}
+
+The way to the clinic: {{5}}
+
+Cannot come? Tell us here: {{6}}
+
+Reply STOP to get no more messages.
+```
+
+Samples: {{1}} `Asha Patil`, {{2}} `Demo Dental Clinic`, {{3}} `30`, {{4}} `Mon 28 Dec, 11 am, Dr. Meera Kulkarni, Tooth filling`, {{5}} `https://www.google.com/maps/dir/?api=1&destination=Demo+Dental+Clinic`, {{6}} `https://clinic.example/en/visit/a1b2c3d4e5f6g`
 
 ### clinic_cancelled
 
@@ -336,13 +393,15 @@ Samples: {{1}} `Asha Patil`, {{2}} `Demo Dental Clinic`, {{3}} `Mon 28 Dec, 11 a
 
 ### clinic_thanks
 
-About an hour after the patient was called in. It asks for a rating.
+About an hour after the patient was called in. It asks for a review on Google and shows the Instagram page. A clinic without one of them leaves that line out, here and in WhatsApp Manager.
 
 Marathi (`mr`)
 
 ```text
 नमस्कार {{1}},
-*{{2}}* मध्ये आल्याबद्दल धन्यवाद. तुमचा अनुभव कसा होता? एका मिनिटात सांगा: {{3}}
+*{{2}}* मध्ये आल्याबद्दल धन्यवाद. एक मिनिट असेल तर तुमचा अनुभव गूगलवर लिहा: {{3}}
+
+इन्स्टाग्रामवर आम्हाला भेटा: {{4}}
 
 संदेश नको असतील तर STOP लिहा.
 ```
@@ -351,7 +410,9 @@ Hindi (`hi`)
 
 ```text
 नमस्ते {{1}},
-*{{2}}* में आने के लिए धन्यवाद। आपका अनुभव कैसा रहा? एक मिनट में बताएँ: {{3}}
+*{{2}}* में आने के लिए धन्यवाद। एक मिनट हो तो अपना अनुभव गूगल पर लिखें: {{3}}
+
+इंस्टाग्राम पर हमसे मिलें: {{4}}
 
 संदेश नहीं चाहिए तो STOP लिखें।
 ```
@@ -360,12 +421,14 @@ English (`en`)
 
 ```text
 Hello {{1}},
-thank you for coming to *{{2}}*. How was your visit? It takes a minute: {{3}}
+thank you for coming to *{{2}}*. If you have a minute, please write about your visit on Google: {{3}}
+
+Find us on Instagram: {{4}}
 
 Reply STOP to get no more messages.
 ```
 
-Samples: {{1}} `Asha Patil`, {{2}} `Demo Dental Clinic`, {{3}} `https://clinic.example/en/visit/a1b2c3d4e5f6g`
+Samples: {{1}} `Asha Patil`, {{2}} `Demo Dental Clinic`, {{3}} `https://search.google.com/local/writereview?placeid=the-id-of-the-clinic`, {{4}} `https://www.instagram.com/clinic.example/`
 
 ### clinic_report
 

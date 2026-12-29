@@ -86,13 +86,6 @@ body::before {
 .ring-small .caption-1 { display: none; }
 .ring-small b { font-size: 1.5rem; }
 
-/* ---------- How full a day is ---------- */
-.bars { display: flex; gap: 3px; height: 2.75rem; }
-.bars li { flex: 1; border-radius: var(--r-full); background: #dff1f0; }
-.bars .is-half { background: #7cd3ce; }
-.bars .is-full { background: var(--teal); }
-.bars .is-past { opacity: 0.45; }
-
 /* ---------- Finding something ---------- */
 .search { position: relative; }
 .search .icon { position: absolute; top: 50%; left: var(--s-200); translate: 0 -50%; color: var(--quiet); pointer-events: none; }

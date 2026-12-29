@@ -11,7 +11,7 @@ import { pictureLink, pictureOf, PICTURES } from '../src/views/pictures.js';
 import { TOP } from '../tools/pictures/top.js';
 import { openSite, plainClinic, sampleClinic } from '../tools/trial-site.js';
 
-const PAGES = ['/', '/treatments', '/treatments/braces', '/book', '/book?for=braces', '/queue', '/me', '/care', '/privacy', '/terms', '/offline', '/screen'];
+const PAGES = ['/', '/treatments', '/treatments/braces', '/book', '/book?for=braces', '/queue', '/me', '/sign-in', '/sign-in?as=doctor', '/care', '/privacy', '/terms', '/offline', '/screen'];
 let sample;
 let plain;
 before(async () => { [sample, plain] = await Promise.all([openSite({ clinic: sampleClinic(), lanAddress: '192.168.1.9' }), openSite()]); });
@@ -44,7 +44,7 @@ test('no public page talks about bills, estimates, complaints or the law', async
   const banned = /\bbills?\b|\bbilling|estimate|itemised|complain|\bregister\b|\b(patients?|your)( |’s? )rights?\b|\blaws?\b|बिल(?!कु)|अंदाजपत्रक|लेखी अंदाज|अनुमान|तक्रार|शिकायत|हक्क|अधिकार|विधेयक|कायदा|कानून/i;
   for (const [name, site] of both()) {
     for (const lang of LANGS) {
-      for (const page of [...PAGES, '/no-such-page', '/staff', '/chat']) assert.doesNotMatch(await site.words(`/${lang}${page}`), banned, `${name} /${lang}${page}`);
+      for (const page of [...PAGES, '/no-such-page', '/chat']) assert.doesNotMatch(await site.words(`/${lang}${page}`), banned, `${name} /${lang}${page}`);
     }
   }
 });
@@ -152,7 +152,12 @@ test('on a laptop the home page is shorter: the day, the treatments, the queue. 
   const names = (list) => list.map(([name]) => name);
   assert.deepEqual(names(parts.filter((part) => !part.includes('phone-only'))), ['dentists', 'wire-part', 'follow-part', 'part', 'part', 'part']);
   assert.deepEqual(names(parts.filter((part) => part.includes('phone-only'))), ['quick', 'phone-only', 'promise', 'scene']);
-  assert.equal(/class="hero-line[\s\S]*?href="#([\w-]+)"/.exec(home)[1], 'dentists', '"Scroll for more" leads to a part that is there');
+  // The rating on Google and Instagram come right after the dentists, where a clinic has them.
+  const known = await openSite({ clinic: { ...plainClinic(), instagram: 'smile.dental', reviews: { show: true, stars: 4.9, count: 12, at: '2026-12-26' } } });
+  const more = await known.page('/en/');
+  known.close();
+  assert.match(/class="hero-line[\s\S]*?<\/section>/.exec(more)[0], /href="#reviews"/);
+  assert.ok(more.indexOf('id="dentists"') < more.indexOf('id="reviews"') && more.indexOf('id="reviews"') < more.indexOf('wire-part'));
 });
 
 test('a phone shows the headline in two lines, a laptop a few words of it', async () => {
@@ -259,10 +264,10 @@ test('a phone can keep the site as an app, and everything it keeps exists', asyn
 
 test('every style and script a page asks for exists, and none is forgotten in the folder', async () => {
   const used = new Set();
-  const pages = [...PAGES, '/chat', ...['', '/today', '/new', '/queue', '/messages', '/assistant', '/ratings', '/report', '/settings', '/more', '/bills', '/bills/new', '/bills/1', '/day', '/complaints', '/rates', '/history', '/board', '/board?paper=a4', '/trial'].map((page) => `/staff${page}`)];
+  const pages = [...PAGES, '/chat', ...['', '/today', '/new', '/queue', '/messages', '/assistant', '/ratings', '/report', '/settings', '/people', '/more', '/bills', '/bills/new', '/bills/1', '/day', '/complaints', '/rates', '/history', '/board', '/board?paper=a4', '/trial'].map((page) => `/staff${page}`)];
   const { code } = sample.visits().findLast(({ events }) => events[0].type === 'made' && events.at(-1).type !== 'cancelled' && events[0].day > '2026-12-27');
   for (const page of [...pages, `/visit/${code}`, `/visit/${code}/change`]) {
-    for (const [, file] of (await sample.page(`/en${page}`, page === '/staff' ? {} : { cookie: sample.cookie })).matchAll(/(?:src|href)="(\/(?:css|js)\/[^"?]+)"/g)) used.add(file);
+    for (const [, file] of (await sample.page(`/en${page}`, page.startsWith('/staff') ? { cookie: sample.cookie } : {})).matchAll(/(?:src|href)="(\/(?:css|js)\/[^"?]+)"/g)) used.add(file);
   }
   const folder = path.join(import.meta.dirname, '../public');
   for (const file of [...used]) {

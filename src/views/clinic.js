@@ -78,6 +78,7 @@ function visitRow(ctx, visit) {
       <div class="card drop-list title-4">
         <p class="caption-2 quiet">${spaced(visit.phone)}</p>
         ${reach(ctx, visit)}
+        ${visit.phone && ctx.hasPin(visit.phone) && html`<button type="button" data-pin="${visit.code}">${icon('pencil')}${words.forgot}</button>`}
         ${canCome && !open && html`<button type="button" data-act="arrived" data-code="${visit.code}" data-name="${visit.name}">${icon('done')}${words.cameAfterAll}</button>`}
         ${open && html`<a href="/${lang}/staff/new?move=${visit.code}">${icon('calendar')}${words.move}</a>`}
         ${open && visit.day <= today && html`<button type="button" data-act="missed" data-code="${visit.code}">${icon('absent')}${words.missed}</button>`}
@@ -133,7 +134,7 @@ export function todayPage(ctx, query) {
     body: html`
 <div class="head-row">${heading(day === today ? words.title : dayText(day, today, lang), dateText(`${day}T12:00:00+05:30`, lang))}
   <div class="actions">${day !== today && html`<a class="btn btn-line button-md" href="${linkTo({ on: null })}">${words.goToday}</a>`}${add}</div></div>
-<div class="day" data-day data-words="${JSON.stringify({ gave: words.gave, came: words.came, moved: words.moved, sample: t.staff.messages.sample, failed: t.staff.failed, signedOut: t.staff.signedOut })}">
+<div class="day" data-day data-words="${JSON.stringify({ gave: words.gave, came: words.came, moved: words.moved, forgot: words.forgotDone, sample: t.staff.messages.sample, failed: t.staff.failed, signedOut: t.staff.signedOut })}">
   ${weekStrip(ctx, day, linkTo)}
   <dl class="fact-row">
     ${fact('calendar', words.facts.coming, count((visit) => visit.status === 'booked'))}
@@ -212,7 +213,7 @@ ${heading(title, moving ? moving.time !== null && fill(t.visit.changeNow, { when
 
 /* Messages */
 
-const KIND_LOOK = { offer: 'chip-wait', near: 'chip-wait', cancelled: 'chip-bad', moved: '', booked: 'chip-good', remind: '', thanks: 'chip-off' };
+const KIND_LOOK = { offer: 'chip-wait', near: 'chip-wait', soon: 'chip-wait', cancelled: 'chip-bad', moved: '', booked: 'chip-good', remind: '', thanks: 'chip-off' };
 // *Stars* are bold in WhatsApp.
 export const asChat = (words) => words.split(/(\*[^*\n]+\*)/).map((piece) => (/^\*.+\*$/.test(piece) ? html`<b>${piece.slice(1, -1)}</b>` : piece));
 
@@ -275,7 +276,7 @@ ${heading(words.title, automatic ? words.byItself : words.byHand)}
 /* The assistant */
 
 export function assistantPage(ctx) {
-  const { t, clinic, automatic } = ctx;
+  const { t, clinic, answers } = ctx;
   const words = t.staff.assistant;
   const ICONS = { book: 'calendar', token: 'ticket', rates: 'rupee', lang: 'chat', person: 'bell' };
   return staffPage(ctx, {
@@ -288,8 +289,8 @@ ${heading(words.title, words.intro)}
 <div class="assistant-grid">
   <div class="assistant-side">
     <section class="card aside">
-      <p class="chip ${automatic ? 'chip-good' : 'chip-wait'} caption-1">${icon(automatic ? 'done' : 'hourglass')}${automatic ? words.on : words.off}</p>
-      ${!automatic && html`<p class="body-3 quiet">${words.offBody}</p>`}
+      <p class="chip ${answers ? 'chip-good' : 'chip-wait'} caption-1">${icon(answers ? 'done' : 'hourglass')}${answers ? words.on : words.off}</p>
+      ${!answers && html`<p class="body-3 quiet">${words.offBody}</p>`}
     </section>
     <section class="card aside"><h2 class="heading-6">${words.does}</h2>
       <ul class="does title-3">${Object.entries(words.can).map(([key, line]) => html`<li><span class="quick-icon">${icon(ICONS[key])}</span>${line}</li>`)}</ul></section>
@@ -394,6 +395,44 @@ export function reportPage(ctx, report) {
   });
 }
 
+/* Logins. Only doctors open this page. */
+
+export function peoplePage(ctx, people) {
+  const { clinic, lang, t, who, folder, pinInFile } = ctx;
+  const words = t.staff.people;
+  const nameIn = (one) => clinic.doctors.find(({ id }) => one.role === 'doctor' && id === one.id)?.name[lang] ?? one.name ?? words.desk;
+  const pinLine = (one) => (one.outside ? words.outside : !one.first ? words.own : pinInFile ? fill(words.first, { folder }) : words.firstHidden);
+  const row = (one) => {
+    const name = nameIn(one);
+    return html`
+    <li class="person" data-person="${one.id}" data-name="${name}">
+      ${picture(`who-${one.role}`, true)}
+      <div><p class="title-3">${name}${one.id === who.id && html` <span class="chip caption-4">${words.you}</span>`}</p><p class="caption-2 quiet">${pinLine(one)}</p></div>
+      <div class="person-do">${!one.outside && html`<button class="btn btn-quiet button-sm" type="button" data-renew>${words.renew}</button>`}
+        ${one.role === 'staff' && html`<details class="drop" name="drop"><summary class="icon-button" aria-label="${fill(words.remove, { name })}">${icon('trash')}</summary>
+          <div class="card drop-list title-4"><p class="body-6">${fill(words.removeAsk, { name })}</p><button class="btn btn-bad button-sm" type="button" data-remove>${words.removeYes}</button></div></details>`}</div>
+    </li>`;
+  };
+  const group = (role, title, body, more = '') => html`<section class="card setting"><div><h2 class="heading-6">${title}</h2><p class="body-6 quiet">${body}</p></div><div class="setting-fields"><ul class="person-list">${people.filter((one) => one.role === role).map(row)}</ul>${more}</div></section>`;
+  const client = { ...Object.fromEntries(['pinFor', 'removed', 'noName', 'full', 'billsOn', 'billsOff'].map((key) => [key, words[key]])), failed: t.staff.failed, signedOut: t.staff.signedOut };
+  return staffPage(ctx, {
+    title: words.title,
+    current: 'people',
+    js: ['people'],
+    body: html`
+${heading(words.title, words.intro)}
+<div class="settings" data-people data-words="${JSON.stringify(client)}">
+  <section class="card new-pin" data-new-pin tabindex="-1" hidden><p class="title-1" data-for></p><p class="pin-large" data-pin></p><p class="body-6 quiet">${words.pinBody}</p><button class="btn btn-main button-md" type="button" data-pin-done>${words.pinDone}</button></section>
+  <div class="settings" data-list>
+    ${group('doctor', words.doctors, words.doctorsBody)}
+    ${group('staff', words.staff, words.staffBody, flip('bills', words.bills, clinic.staffBills === true))}
+  </div>
+  <section class="card setting"><div><h2 class="heading-6">${words.add}</h2></div>
+    <form class="setting-fields" novalidate><div class="field"><label class="title-4" for="person">${words.name}</label><div class="have-row"><input class="input title-4" id="person" name="person" maxlength="60" autocomplete="off"><button class="btn btn-main button-md">${icon('userAdd')}${words.add}</button></div></div></form></section>
+</div>`,
+  });
+}
+
 /* Settings */
 
 const errorSlot = (name) => html`<p class="field-error caption-1" role="alert" data-error="${name}" hidden></p>`;
@@ -425,10 +464,16 @@ function doctorEditor(doctor, i, { lang, t }) {
 </li>`;
 }
 
+// Words of a patient that the clinic puts on its website.
+const quoteEditor = ({ name, words: said }, { t }) => html`
+<li class="quote-edit" data-quote><label class="field title-4">${t.staff.settings.quoteName}<input class="input title-4" data-quote-name maxlength="40" value="${name}"></label>
+  <label class="field title-4">${t.staff.settings.quoteWords}<textarea class="input title-4" data-quote-words rows="2" maxlength="300">${said}</textarea></label>
+  <button class="icon-button" type="button" data-quote-remove aria-label="${t.staff.settings.doctorRemove}">${icon('trash')}</button></li>`;
+
 export function settingsPage(ctx) {
   const { clinic, lang, t } = ctx;
   const words = t.staff.settings;
-  const { address, hours, booking = {}, queue = {} } = clinic;
+  const { address, hours, booking = {}, queue = {}, reviews } = clinic;
   const line = (i) => Object.fromEntries(LANGS.map((code) => [code, address.lines[code][i]]));
   const section = (id, title, body, note = '') => html`<section class="card setting" id="${id}"><div><h2 class="heading-6">${title}</h2>${note && html`<p class="body-6 quiet">${note}</p>`}</div><div class="setting-fields">${body}</div></section>`;
   const number = raw('inputmode="numeric" maxlength="4"');
@@ -463,7 +508,14 @@ ${heading(words.title, words.intro)}
     ${flip('on', words.on, booking.on !== false)}
     ${one('step', words.step, booking.step ?? 30, number)}${one('notice', words.notice, booking.notice ?? 45, number)}${one('ahead', words.ahead, booking.ahead ?? 45, number)}
     ${flip('home', words.home, queue.home !== false)}${one('minutes', words.minutes, queue.minutes ?? 10, number)}`)}
+  ${section('reviews', words.reviews, html`
+    ${flip('reviewsShow', words.reviewsShow, reviews?.show === true)}
+    <div class="pair">${one('stars', words.stars, reviews?.stars, raw('inputmode="decimal" maxlength="3"'))}${one('count', words.count, reviews?.count, raw('inputmode="numeric" maxlength="9"'))}</div>
+    <div class="field"><p class="title-4">${words.quotes}</p><p class="caption-2 quiet">${words.quotesHint}</p><ol class="quote-list" data-quotes>${(reviews?.words ?? []).map((quote) => quoteEditor(quote, ctx))}</ol>${errorSlot('quotes')}</div>
+    <button class="btn btn-quiet button-md" type="button" data-quote-add>${icon('plus')}${words.quoteAdd}</button>
+    <template id="quote">${quoteEditor({}, ctx)}</template>`, words.showHint)}
   ${section('ratings', words.ratings, flip('show', words.show, clinic.ratings?.show === true), words.showHint)}
+  ${clinic.sample === 'visits' && section('sample', words.sample, flip('sample', words.sampleShow, true), words.sampleHint)}
   ${!(address.confirmed && hours.confirmed) && html`<label class="card tick title-3 confirm-line"><input type="checkbox" name="confirmed"><span>${words.confirmed}</span></label>`}
   <div class="save" role="status"><p class="title-4" data-status>${words.clean}</p><button class="btn btn-white button-md" data-save disabled>${words.save}</button></div>
 </form>`,

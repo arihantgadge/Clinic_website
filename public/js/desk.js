@@ -5,6 +5,8 @@ import { createWire } from './wire.js';
 
 const NUDGE_AFTER = 20; // Minutes.
 const DOUBLE_TAP_MS = 1000;
+const SOON = 5; // How many of the coming visits stand beside the queue.
+const LATE = 5; // Minutes.
 const desk = document.querySelector('.counter');
 const words = read(desk);
 const $ = (selector) => desk.querySelector(selector);
@@ -39,8 +41,42 @@ function backButton(token) {
   return button;
 }
 
+// Somebody with an appointment who is not here yet. One tap when they come in, and they get their number.
+const lateBy = ({ time }) => { const late = Math.floor((clinicTime() / 60_000 + 330) % 1440) - time; return late >= LATE ? late : 0; };
+function comingRow(visit) {
+  const { code, name, time, treatment } = visit;
+  const item = element('li', 'line-row is-coming');
+  const late = lateBy(visit);
+  const text = element('span', 'line-who');
+  text.append(element('span', 'title-3', name), element('span', 'line caption-2 quiet', [timeText(time), words.treatments[treatment]].filter(Boolean).join(', ')));
+  if (late) text.append(element('span', 'line caption-1 is-late', fill(words.late, { n: num(late) })));
+  const button = Object.assign(element('button', 'btn btn-quiet button-sm', words.arrived), { type: 'button' });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const result = await post('visits', { action: 'arrived', code });
+    if (result.ok) return result.token && given(result.token, name);
+    button.disabled = false;
+    return toast(result.status === 401 ? words.signedOut : result.status === 409 ? words.moved : words.failed, result.status !== 409);
+  });
+  item.append(text, button);
+  return item;
+}
+function showComing() {
+  const { coming = [] } = state;
+  $('[data-coming-box]').hidden = coming.length === 0;
+  $('[data-coming-count]').textContent = num(coming.length);
+  const next = coming.slice(0, SOON);
+  // A button somebody is about to press must not be replaced under their finger.
+  const now = JSON.stringify(next.map((visit) => [visit, lateBy(visit)]));
+  const list = $('[data-coming]');
+  if (list.dataset.shown === now) return;
+  list.dataset.shown = now;
+  list.replaceChildren(...next.map(comingRow));
+}
+
 function clock() {
   if (!state.running) return;
+  showComing();
   const minutes = Math.floor(Math.max(0, clinicTime() - state.freshAt) / 60_000);
   $('[data-fresh]').textContent = state.current === null ? words.noOne : minutes ? fill(words.minutesAgo, { n: num(minutes) }) : words.justNow;
   const ask = state.current !== null && state.waiting.length > 0 && minutes >= NUDGE_AFTER;
@@ -69,9 +105,9 @@ function show(next) {
   clock();
 }
 
-function given(token) {
+function given(token, name = personOf(token).name) {
   $('[data-given]').hidden = false;
-  $('[data-given-title]').textContent = [fill(words.added, { n: num(token) }), personOf(token).name].filter(Boolean).join(', ');
+  $('[data-given-title]').textContent = [fill(words.added, { n: num(token) }), name].filter(Boolean).join(', ');
   const code = $('[data-given-code]');
   if (code) code.src = `/${lang}/queue.svg?token=${token}`;
 }

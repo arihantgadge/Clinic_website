@@ -42,6 +42,24 @@ test('the visit can be moved, put in a calendar and cancelled, by whoever has it
   const code = await book(RAVI, MONDAY, 1020);
   const calendar = await site.page(`/en/visit/${code}/calendar.ics`);
   assert.match(calendar, /DTSTART[^\r\n]*20261228T1(13000Z|70000)/);
+  assert.match(calendar, /TRIGGER:-PT30M/);
+  // Google and Outlook open with everything filled in. An iPhone or a Mac opens the file in its own calendar, so nothing is downloaded.
+  const page = (await site.page(`/en/visit/${code}`)).replaceAll('&amp;', '&');
+  // On a computer it goes through Google's sign in: without it, whoever is not signed in there would lose the visit.
+  const door = new URL(/href="(https:\/\/accounts\.google\.com[^"]+)"/.exec(page)[1]).searchParams;
+  const google = new URL(door.get('continue')).searchParams;
+  assert.match(door.get('continue'), /^https:\/\/calendar\.google\.com\/calendar\/render\?/);
+  const onPhone = (await site.page(`/en/visit/${code}`, { 'user-agent': 'Mozilla/5.0 (Linux; Android 16)' })).replaceAll('&amp;', '&');
+  assert.ok(onPhone.includes(`href="${door.get('continue')}"`), 'a phone opens the calendar itself');
+  assert.deepEqual([google.get('action'), google.get('dates'), google.get('text')], ['TEMPLATE', '20261228T113000Z/20261228T120000Z', 'Visit to Test Dental Clinic, Dr. Asha Rao']);
+  assert.match(google.get('details'), new RegExp(`/en/visit/${code}\n.*google\\.com/maps/dir`));
+  assert.equal(new URL(/href="(https:\/\/outlook\.live\.com[^"]+)"/.exec(page)[1]).searchParams.get('startdt'), '2026-12-28T11:30:00.000Z');
+  assert.doesNotMatch(page, /download=/);
+  assert.match((await site.get(`/en/visit/${code}/calendar.ics`)).headers.get('content-disposition'), /^inline/);
+  const first = async (agent) => /class="keep-ways"><a[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>(\w+)/.exec(await site.page(`/en/visit/${code}`, { 'user-agent': agent }))[1];
+  assert.deepEqual([await first('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)'), await first('Mozilla/5.0 (Linux; Android 16)')], ['iPhone', 'Google']);
+  // The details go to the patient's own WhatsApp with one tap.
+  assert.match(page, /href="https:\/\/wa\.me\/919123456789\?text=Hello/);
   // The page opens at the day of the visit, without the time it already has. When that day is full, at the next one.
   const change = await site.page(`/en/visit/${code}/change`);
   assert.match(change, new RegExp(`name="on" value="${MONDAY}"`));

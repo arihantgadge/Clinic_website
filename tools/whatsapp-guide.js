@@ -14,9 +14,10 @@ const WHEN = {
   moved: 'When the clinic has moved a visit. A patient who moves their own visit gets the "booked" message.',
   cancelled: 'When the clinic has cancelled a visit.',
   remind: 'At 5 pm on the day before.',
+  soon: 'Half an hour before the visit, with the way to the clinic in Google Maps.',
   offer: 'When somebody cancels and this patient is first on the waiting list. The time is kept for them for a while.',
   near: 'When the turn of a token from home is close, with the way to the clinic counted in.',
-  thanks: 'About an hour after the patient was called in. It asks for a rating.',
+  thanks: 'About an hour after the patient was called in. It asks for a review on Google and shows the Instagram page. A clinic without one of them leaves that line out, here and in WhatsApp Manager.',
   report: 'To the owner, half an hour after closing time. The number is in Settings, "Owner’s mobile".',
 };
 // What to write in the sample boxes. Meta wants an example for every blank.
@@ -26,8 +27,9 @@ const SAMPLES = {
   cancelled: ['Asha Patil', 'Demo Dental Clinic', 'Mon 28 Dec, 11 am', 'https://clinic.example/en/book'],
   remind: ['Asha Patil', 'Demo Dental Clinic', 'Mon 28 Dec, 11 am, Dr. Meera Kulkarni, Tooth filling', 'https://clinic.example/en/visit/a1b2c3d4e5f6g'],
   offer: ['Asha Patil', 'Demo Dental Clinic', 'Sat 26 Dec, 6 pm, Dr. Meera Kulkarni, Tooth filling', '3:45 pm', 'https://clinic.example/en/visit/a1b2c3d4e5f6g'],
+  soon: ['Asha Patil', 'Demo Dental Clinic', '30', 'Mon 28 Dec, 11 am, Dr. Meera Kulkarni, Tooth filling', 'https://www.google.com/maps/dir/?api=1&destination=Demo+Dental+Clinic', 'https://clinic.example/en/visit/a1b2c3d4e5f6g'],
   near: ['Asha Patil', 'Demo Dental Clinic', '24', '2', '20', 'https://clinic.example/en/visit/a1b2c3d4e5f6g'],
-  thanks: ['Asha Patil', 'Demo Dental Clinic', 'https://clinic.example/en/visit/a1b2c3d4e5f6g'],
+  thanks: ['Asha Patil', 'Demo Dental Clinic', 'https://search.google.com/local/writereview?placeid=the-id-of-the-clinic', 'https://www.instagram.com/clinic.example/'],
   report: ['Demo Dental Clinic, Sat 26 Dec', 'Appointments: 24. Came: 19. Did not come: 2. Cancelled: 3.'],
 };
 const reportTemplate = (lang) => REPORT_TEXT.template[LANGS.indexOf(lang)].replace('{title}', '{{1}}').replace('{lines}', '{{2}}');
@@ -99,6 +101,10 @@ spare number first.
    }
    \`\`\`
 
+   On a host such as Railway, where nobody can write a file, give it five variables instead:
+   \`WHATSAPP_TOKEN\`, \`WHATSAPP_PHONE_ID\`, \`WHATSAPP_SECRET\`, \`WHATSAPP_VERIFY\` and, when all texts are
+   approved, \`WHATSAPP_AUTOMATIC\` with the value \`yes\`. They belong to the main clinic.
+
 6. In the app, under WhatsApp and Webhooks, open the configuration. Callback URL:
    \`https://<the clinic's address>/hooks/whatsapp\`. Verify token: the same word as \`verify\`.
    Press "Verify and save", then subscribe to the field \`messages\`.
@@ -106,19 +112,21 @@ spare number first.
 
 ## Let messages go out by themselves
 
-A clinic can start a chat only with a text Meta has approved. Add the eight texts below in WhatsApp
+A clinic can start a chat only with a text Meta has approved. Add the nine texts below in WhatsApp
 Manager under Message templates: the name exactly as written, the category "Utility", all three languages,
-and the samples. Meta decides about the category itself. A request for feedback counts as utility only when
-it speaks about the patient's own visit, as this one does.
+and the samples. Meta decides about the category itself. A text that also advertises becomes "Marketing",
+which costs more: \`clinic_thanks\` names the Instagram page, so expect that for this one.
+https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization
 
-When all are approved, set \`"automatic": true\` in \`whatsapp.json\`.
+When all are approved, set \`"automatic": true\` in \`whatsapp.json\`. A booking is then confirmed within seconds,
+and the reminder half an hour before the visit goes out on the minute.
 
 A message that does not go out is tried three times. After that it stands on the "Messages" page, where
 staff can send it with one tap. The reason is in the server's window.
 
 A patient who writes STOP gets no more messages.
 
-## The eight texts
+## The nine texts
 
 ${[...KINDS, 'report'].map(template).join('\n')}`;
 

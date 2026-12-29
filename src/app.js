@@ -6,22 +6,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import * as assistant from './assistant.js';
-import { createAuth } from './auth.js';
+import { createAccounts } from './accounts.js';
+import { createAuth, mayDo, mayOpen } from './auth.js';
 import * as bills from './bills.js';
 import * as complaints from './complaints.js';
-import { dayKey, instantOf, LANGS } from './format.js';
+import { dayKey, instantOf, LANGS, minuteText } from './format.js';
 import { isLive, robotsText, siteMap } from './found.js';
-import { dueMessages, templateValues } from './messages.js';
-import { askAlert, dropAlert, push, pushKeys, readSubscription, takeAlerts } from './push.js';
+import { doctorName, dueMessages, isSample, isSoon, templateValues } from './messages.js';
+import { askAlert, dropAlert, hasAlert, push, pushKeys, readSubscription, takeAlerts } from './push.js';
 import { act, addToken, checksHere, dayStats, dropToken, kindsOf, loadQueues, publicState, running, tokensFromHome } from './queue.js';
 import { qrSvg } from './qr.js';
 import { loadRates, publish } from './rates.js';
 import { dayReport, reportText } from './report.js';
-import { freshen } from './sample.js';
+import { allMadeUp, clearSample, freshen } from './sample.js';
 import { workOn } from './sample-day.js';
 import * as settings from './settings.js';
 import { createPlayground, createStore } from './store.js';
-import { opensBooking } from './slots.js';
+import { dayState, opensBooking } from './slots.js';
 import { fill, text, textOf } from './text.js';
 import * as billing from './views/bills.js';
 import * as clinicPages from './views/clinic.js';
@@ -29,6 +30,7 @@ import { complaintsPage } from './views/complaints.js';
 import { iconLink } from './views/pictures.js';
 import * as pages from './views/public.js';
 import * as staff from './views/staff.js';
+import { signInPage } from './views/sign-in.js';
 import * as visitPages from './views/visits.js';
 import * as visits from './visits.js';
 import { createWhatsApp, readCall } from './whatsapp.js';
@@ -63,12 +65,14 @@ const HEADERS = {
 
 // lanAddress: this computer's address on the Wi-Fi, or null when phones cannot reach it.
 // fetcher: how alerts and WhatsApp messages go out. The tests put their own here.
-// pin: the PIN of the staff, or null when it stands in the clinic's own file.
-export function createApp({ dataDir, lanAddress = null, clock = () => new Date(), fetcher = fetch, behindProxy = process.env.BEHIND_PROXY === '1', pin = null }) {
+// pins: { doctor, staff }, for a host where nobody can open the clinic's own file with the PINs.
+// whatsappKeys: the keys of the clinic's number, for a host where nobody can write whatsapp.json.
+export function createApp({ dataDir, lanAddress = null, clock = () => new Date(), fetcher = fetch, behindProxy = process.env.BEHIND_PROXY === '1', pins = {}, whatsappKeys = null }) {
   const store = createStore(dataDir);
-  const auth = createAuth(store, pin);
+  const auth = createAuth(store, pins);
+  const accounts = createAccounts(store);
   const screens = new Set();
-  const desks = new Set();
+  const desks = new Map(); // The open pages of the desk, and the sign in each belongs to.
   const playgrounds = new Map();
   const tries = new Map();
   const failed = new Map(); // Automatic messages that did not go out: how often, and why.
@@ -78,17 +82,23 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
   const clinicNow = () => {
     const clinic = store.read('clinic');
     if (clinic.sample) freshen(store, clinic, clock());
+    else clearSample(store);
     return clinic;
   };
   const usualMinutes = (clinic) => clinic.queue?.minutes ?? 10;
   const queueNow = (from = store) => publicState(running(from, clock()), clock(), usualMinutes(store.read('clinic')));
+  const dayNow = () => { const clinic = store.read('clinic'); return opensBooking(clinic) ? dayState(clinic, visits.loadVisits(store), clock()) : null; };
   const itemsNow = () => loadRates(store).at(-1).items;
   const visitOf = (queue, token) => visits.loadVisits(store).find((visit) => visit.queue === queue && visit.token === token) ?? null;
+
+  // Who has an appointment today and is not here yet.
+  const comingNow = () => visits.loadVisits(store).filter((visit) => visit.day === dayKey(clock()) && visit.status === 'booked' && visit.time !== null)
+    .sort((a, b) => a.time - b.time).map(({ code, name, time, treatment }) => ({ code, name, time, treatment }));
 
   /* What the desk sees beside each number. It never leaves the staff area. */
   function deskState() {
     const queue = running(store, clock());
-    const state = queueNow();
+    const state = { ...queueNow(), coming: comingNow() };
     if (!queue) return state;
     const kinds = kindsOf(queue);
     const people = Object.fromEntries(visits.loadVisits(store).filter((visit) => visit.queue === queue.id && visit.token !== null)
@@ -96,29 +106,50 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     return { ...state, kinds, people };
   }
 
+  // What every screen hears: the queue, and which times of the day are free.
+  const publicNow = () => JSON.stringify({ ...queueNow(), day: dayNow() });
+  const heard = () => JSON.stringify([dayNow(), comingNow()]);
+  let sent = null;
+
   function broadcast() {
-    const message = `data: ${JSON.stringify(queueNow())}\n\n`;
+    sent = heard();
+    const message = `data: ${publicNow()}\n\n`;
     for (const screen of screens) screen.write(message);
     if (desks.size) {
       const more = `data: ${JSON.stringify(deskState())}\n\n`;
-      for (const desk of desks) desk.write(more);
+      // Whoever has been signed out in the meantime hears nothing more.
+      for (const [desk, token] of desks) if (auth.who(token, clock().getTime())) desk.write(more); else desk.end();
     }
     tellPhones().catch((error) => console.error(error));
+  }
+
+  // Somebody has booked, moved or cancelled, or a new day has begun: the open screens change with it.
+  function tellDay() {
+    if ((screens.size || desks.size) && heard() !== sent) broadcast();
   }
 
   // Alerts to the phones of people whose turn is close.
   async function tellPhones() {
     const state = queueNow();
-    const due = takeAlerts(store, state);
-    if (!due.length) return;
     const clinic = store.read('clinic');
+    const now = clock();
+    const due = takeAlerts(store, state, (code) => {
+      const visit = visits.findVisit(store, code);
+      if (!visit || !visits.isComing(visit, now)) return null;
+      return isSoon(visit, now) ? instantOf(visit.day, visit.time).getTime() : 0;
+    });
+    if (!due.length) return;
     const keys = pushKeys(store);
     await Promise.all(due.map(async (alert) => {
       const t = text(alert.lang).queue;
-      const message = { title: alert.told === 2 ? t.turn : t.alert.near, body: alert.told === 2 ? t.turnBody : fill(t.ahead, { n: alert.ahead }), tag: `token-${alert.token}`, link: alert.link, clinic: clinic.name[alert.lang] };
+      const words = text(alert.lang).visit.calendar;
+      const visit = alert.visit && visits.findVisit(store, alert.visit);
+      const message = visit ? {
+        title: fill(words.alertTitle, { time: minuteText(visit.time, alert.lang) }), body: doctorName(clinic, visit.doctor, alert.lang), tag: `visit-${visit.code}`, link: alert.link, clinic: clinic.name[alert.lang],
+      } : { title: alert.told === 2 ? t.turn : t.alert.near, body: alert.told === 2 ? t.turnBody : fill(t.ahead, { n: alert.ahead }), tag: `token-${alert.token}`, link: alert.link, clinic: clinic.name[alert.lang] };
       try {
-        const wanted = await push(alert.subscription, message, { keys, contact: clinic.publicUrl ?? 'mailto:clinic@example.com', now: clock(), fetcher });
-        if (!wanted) dropAlert(store, alert);
+        const wanted = await push(alert.subscription, message, { keys, contact: clinic.publicUrl ?? 'mailto:clinic@example.com', now, fetcher });
+        if (!wanted) dropAlert(store, alert, true);
       } catch (error) {
         console.error(`An alert did not go out: ${error.message}`);
       }
@@ -173,14 +204,14 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
 
   // Waiting room screens and phones keep this open and hear about every tap. The desk also gets the names.
   function events(req, res, forDesk) {
-    const group = forDesk ? desks : screens;
     res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    res.write(`retry: 3000\ndata: ${JSON.stringify(forDesk ? deskState() : queueNow())}\n\n`);
-    group.add(res);
+    res.write(`retry: 3000\ndata: ${forDesk ? JSON.stringify(deskState()) : publicNow()}\n\n`);
+    if (forDesk) desks.set(res, sessionOf(req)); else screens.add(res);
     const beat = setInterval(() => res.write(': still here\n\n'), 25_000);
     req.on('close', () => {
       clearInterval(beat);
-      group.delete(res);
+      desks.delete(res);
+      screens.delete(res);
     });
   }
 
@@ -210,12 +241,14 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     return (tries.get(address).count ?? 0) > TRIES_AN_HOUR;
   }
 
-  const sessionOf = (req) => /(?:^|;\s*)staff=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
-  const signedIn = (req) => auth.signedIn(sessionOf(req), clock().getTime());
+  // Two cookies, and only for those who sign in: "staff" for the people of the clinic, "me" for a patient.
+  const cookieOf = (req, name) => new RegExp(`(?:^|;\\s*)${name}=([\\w-]+)`).exec(req.headers.cookie ?? '')?.[1] ?? '';
+  const sessionOf = (req) => cookieOf(req, 'staff');
+  const whoIs = (req) => auth.who(sessionOf(req), clock().getTime());
   // On the internet the browser may send it back over HTTPS only.
   const secure = (req) => behindProxy && req.headers['x-forwarded-proto'] === 'https';
-  const cookie = (req, value, maxAge) => ({
-    'Set-Cookie': `staff=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure(req) ? '; Secure' : ''}`,
+  const cookie = (req, name, value, maxAge) => ({
+    'Set-Cookie': `${name}=${value}; Path=/; HttpOnly; SameSite=${name === 'staff' ? 'Strict' : 'Lax'}; Max-Age=${maxAge}${secure(req) ? '; Secure' : ''}`,
   });
 
   const RATINGS_NEEDED = 5;
@@ -246,10 +279,13 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       queue: queueNow(),
       visits: all,
       rating: ratingOf(clinic, all),
+      map: store.read('map', null),
       pushKey: pushKeys(store).publicKey,
       base,
       folder: path.basename(dataDir),
-      pinInFile: pin === null,
+      pinInFile: !pins.doctor && !pins.staff,
+      who: whoIs(req),
+      account: accounts.of(cookieOf(req, 'me'), clock().getTime()),
       phonesCanOpen: Boolean(clinic.publicUrl) || !onThisComputer || lanAddress !== null,
     };
   }
@@ -306,16 +342,24 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     const visit = visits.findVisit(store, code);
     if (!visit) return page(req, res, pages.missingPage({ ...ctx, path: '/' }), 404);
     const here = `/${lang}/visit/${code}`;
+    const seen = { ...ctx, hasPin: accounts.has, automatic: automatic(), apple: /iPhone|iPad|Macintosh/.test(req.headers['user-agent'] ?? ''), handheld: /Android|iPhone|iPad/.test(req.headers['user-agent'] ?? '') };
     if (part === '/calendar.ics') {
       if (visit.time === null) return page(req, res, pages.missingPage({ ...ctx, path: '/' }), 404);
-      return send(req, res, 200, 'text/calendar; charset=utf-8', visitPages.calendarFile(ctx, visit), { 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename="visit.ics"' });
+      return send(req, res, 200, 'text/calendar; charset=utf-8', visitPages.calendarFile(ctx, visit), { 'Cache-Control': 'no-store', 'Content-Disposition': 'inline; filename="visit.ics"' });
     }
     const canChange = visit.status === 'booked' && !visits.isPast(visit, now) && opensBooking(clinic);
+    // Whoever is signed in keeps every visit they open.
+    if (ctx.account) accounts.keep(cookieOf(req, 'me'), [code], now.getTime());
     if (req.method !== 'POST') {
       if (part === '/change') return canChange ? privatePage(req, res, visitPages.changePage(ctx, visit, url.searchParams)) : redirect(res, here);
-      return privatePage(req, res, visitPages.visitPage(ctx, visit, { fresh: url.searchParams.has('new') }));
+      return privatePage(req, res, visitPages.visitPage(seen, visit, { fresh: url.searchParams.has('new'), pinDone: url.searchParams.has('pin') }));
     }
     const form = await readForm(req);
+    if (form.do === 'pin' && visit.phone) {
+      const result = tooMany(req) ? { error: 'wait' } : await accounts.open({ phone: visit.phone, pin: digits(form.pin), codes: [code, ...codesOf(form.codes)] }, now.getTime());
+      if (result.error) return privatePage(req, res, visitPages.visitPage(seen, visit, { pinError: result.error }), 422);
+      return redirect(res, `${here}?pin#pin`, cookie(req, 'me', result.token, result.maxAge));
+    }
     if (part === '/change') {
       if (!canChange) return redirect(res, here);
       const query = new URLSearchParams(Object.entries({ doctor: form.doctor, on: form.on, at: form.at }).filter(([, value]) => value));
@@ -342,40 +386,55 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     const result = doors[form.do]();
     if (result.error) {
       const words = { gone: t.visit.offer.gone, stars: t.visit.rate.choose }[result.error] ?? t.visit.late;
-      return privatePage(req, res, visitPages.visitPage({ ...ctx, visits: visits.loadVisits(store) }, visits.findVisit(store, code), { error: words }), 409);
+      return privatePage(req, res, visitPages.visitPage({ ...seen, visits: visits.loadVisits(store) }, visits.findVisit(store, code), { error: words }), 409);
     }
     return redirect(res, `${here}${form.do === 'take' ? '?new' : ''}${form.do === 'rate' ? '#rate' : ''}`);
   }
 
-  const codesOf = (given) => (Array.isArray(given) ? given : String(given ?? '').split(',')).filter(visits.isCode).slice(0, 30);
+  const codesOf = (given) => [...new Set((Array.isArray(given) ? given : String(given ?? '').split(',')).filter(visits.isCode))].slice(0, 60);
   const mineOf = (given) => codesOf(given).flatMap((code) => visits.findVisit(store, code) ?? []);
+
+  /* Signing in: a patient with a mobile number and a PIN, staff and doctors with a PIN */
+
+  const digits = (typed) => String(typed ?? '').replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x0966).replace(/\s/g, '');
+  async function signIn(req, res, ctx, url) {
+    const { lang } = ctx;
+    const now = clock().getTime();
+    const form = req.method === 'POST' ? await readForm(req) : {};
+    const asked = form.as ?? url.searchParams.get('as');
+    if (!asked && (ctx.who || ctx.account)) return redirect(res, `/${lang}/${ctx.who ? 'staff/today' : 'me'}`);
+    const as = ['staff', 'doctor'].includes(asked) ? asked : 'patient';
+    const show = (error = null, status = 200) => privatePage(req, res, signInPage({ ...ctx, query: `?as=${as}` }, { as, given: form, error }), status);
+    auth.people(); // The first look at this page makes the PINs.
+    if (req.method !== 'POST') return show();
+    const pin = digits(form.pin);
+    const phone = as === 'patient' ? visits.mobile(form.phone) : null;
+    if (as === 'patient' && !phone) return show({ kind: 'phone' }, 422);
+    if (!pin) return show({ kind: 'empty' }, 422);
+    if (as === 'patient' && tooMany(req)) return show({ kind: 'busy' }, 429);
+    const result = as === 'patient' ? await accounts.signIn({ phone, pin }, now) : await auth.signIn(as, pin, addressOf(req), now);
+    if (result.token) return redirect(res, as === 'patient' ? `/${lang}/me` : `/${lang}/staff/today`, cookie(req, as === 'patient' ? 'me' : 'staff', result.token, result.maxAge));
+    return result.wait ? show({ kind: 'wait', n: result.wait }, 429) : show({ kind: as === 'patient' ? 'neither' : 'wrong' }, 401);
+  }
 
   /* Staff pages */
 
   async function staffArea(req, res, ctx, url) {
     const { lang } = ctx;
     const show = (html, status = 200) => privatePage(req, res, html, status);
-    // Without rates there is nothing to bill or to show, so the rate list comes first.
-    const priced = ctx.list.items.some((item) => item.min !== null);
-    const home = `/${lang}/staff/${priced ? 'today' : 'rates'}`;
-    if (ctx.path === '/staff/sign-in' && req.method === 'POST') {
-      const typed = ((await readForm(req)).pin ?? '').trim();
-      const result = auth.signIn(typed, addressOf(req), clock().getTime());
-      if (result.token) return redirect(res, home, cookie(req, result.token, result.maxAge));
-      return show(staff.signInPage(ctx, { ...result, empty: !typed }), result.wait ? 429 : 401);
-    }
+    const door = `/${lang}/sign-in?as=staff`;
     if (ctx.path === '/staff/sign-out' && req.method === 'POST') {
       auth.signOut(sessionOf(req));
-      return redirect(res, `/${lang}/staff`, cookie(req, '', 0));
+      return redirect(res, door, cookie(req, 'staff', '', 0));
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(req, res, { error: 'method' }, 405);
-    if (!signedIn(req)) {
-      if (ctx.path !== '/staff') return redirect(res, `/${lang}/staff`);
-      auth.pin();
-      return show(staff.signInPage(ctx));
-    }
+    if (!ctx.who) return redirect(res, door);
+    const home = `/${lang}/staff/today`;
+    const priced = ctx.list.items.some((item) => item.min !== null);
     const facts = messageFacts(ctx.clinic);
-    Object.assign(ctx, { due: dueMessages(ctx.visits, facts), chats: assistant.loadChats(store), facts, automatic: Boolean(keysOf()), failed });
+    Object.assign(ctx, { hasPin: accounts.has, due: dueMessages(ctx.visits, facts), chats: assistant.loadChats(store), facts, automatic: automatic(), answers: keysOf() !== null, failed });
+    const [, name] = /^\/staff\/([a-z]+)/.exec(ctx.path) ?? [];
+    if (name && !mayOpen(ctx.who, name, ctx.clinic)) return show(staff.closedPage(ctx), 403);
     const query = url.searchParams;
     const [, id, change] = /^\/staff\/bills\/(\d{1,7})(\/change)?$/.exec(ctx.path) ?? [];
     if (id) {
@@ -395,6 +454,7 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       case '/staff/ratings': return show(clinicPages.ratingsPage(ctx, query));
       case '/staff/report': return show(clinicPages.reportPage(ctx, dayReport(store, ctx.clinic, clinicPages.dayFrom(ctx, query), ctx.now)));
       case '/staff/settings': return show(clinicPages.settingsPage(ctx));
+      case '/staff/people': return show(clinicPages.peoplePage(ctx, auth.people()));
       case '/staff/more': return show(staff.morePage(ctx));
       case '/staff/bills': return show(billing.billsPage(ctx, bills.loadCases(store), query));
       case '/staff/bills/new': return priced ? show(billing.planPage(ctx)) : redirect(res, `/${lang}/staff/bills`);
@@ -479,6 +539,26 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     return [{}];
   }
 
+  // Logins of the staff. Only doctors come here. A new PIN is in the answer, and nowhere else.
+  async function peopleAction(input, token) {
+    const name = String(input.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    const doors = {
+      add: () => (name ? auth.add(name) : { error: 'name' }),
+      renew: () => auth.renew(input.id, token),
+      remove: () => auth.remove(input.id),
+      bills() { store.write('clinic', { ...store.read('clinic'), staffBills: input.on === true }); return {}; },
+    };
+    if (!Object.hasOwn(doors, input.action)) return [{ error: 'action' }, 422];
+    const result = await doors[input.action]();
+    return [result, result.error ? 422 : 200];
+  }
+  // Somebody at the desk says they have forgotten their PIN. Only a number that has a visit can be asked for.
+  function patientAction(input) {
+    const visit = visits.findVisit(store, input.code);
+    const result = visit?.phone ? accounts.remove(visit.phone) : { error: 'missing' };
+    return [result, result.error ? 409 : 200];
+  }
+
   async function chatAction(input) {
     if (input.close) {
       const result = assistant.closeChat(store, input.phone);
@@ -497,7 +577,7 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     const who = /^\d{5}$/.test(input.who ?? '') ? input.who : '10000';
     const now = clock();
     let from = store;
-    if (!clinic.sample) {
+    if (!allMadeUp(clinic)) {
       const session = `${sessionOf(req)} ${who}`;
       const known = playgrounds.get(session);
       if (!known || known.until < now) playgrounds.set(session, { store: createPlayground(store), until: now.getTime() + 2 * HOUR });
@@ -531,13 +611,17 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
   async function api(req, res, name, url) {
     if (req.method !== 'POST') return json(req, res, { error: 'method' }, 405);
     if (name === 'photo') {
-      if (!signedIn(req)) return json(req, res, { error: 'signedOut' }, 401);
+      const who = whoIs(req);
+      if (!who) return json(req, res, { error: 'signedOut' }, 401);
+      if (!mayDo(who, 'settings', store.read('clinic'))) return json(req, res, { error: 'doctorOnly' }, 403);
       return json(req, res, ...savePhoto(await readRaw(req, MAX_PHOTO), url.searchParams.get('doctor')));
     }
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) return json(req, res, { error: 'type' }, 415);
     const open = ['mine', 'alert', 'chat'].includes(name);
-    const isStaff = signedIn(req);
+    const who = whoIs(req);
+    const isStaff = who !== null;
     if (!open && !isStaff) return json(req, res, { error: 'signedOut' }, 401);
+    if (!open && !mayDo(who, name, store.read('clinic'))) return json(req, res, { error: 'doctorOnly' }, 403);
     let input;
     try {
       input = JSON.parse((await readRaw(req)).toString('utf8'));
@@ -547,18 +631,24 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     if (input === null || typeof input !== 'object') return json(req, res, { error: 'json' }, 400);
     clinicNow();
     switch (name) {
-      case 'mine': return json(req, res, visitPages.nextOf(context(req, LANGS.includes(input.lang) ? input.lang : 'mr', '/'), mineOf(input.codes)));
+      case 'mine': {
+        const ctx = context(req, LANGS.includes(input.lang) ? input.lang : 'mr', '/');
+        return json(req, res, visitPages.nextOf(ctx, mineOf([...(ctx.account?.codes ?? []), ...codesOf(input.codes)])));
+      }
       case 'alert': {
         const subscription = readSubscription(input.subscription);
         if (!subscription) return json(req, res, { error: 'subscription' }, 422);
-        if (input.off) { dropAlert(store, { subscription }); return json(req, res, {}); }
+        const visit = visits.findVisit(store, input.visit)?.code ?? null;
+        const wanted = { subscription, token: input.token, visit };
+        if (input.ask) return json(req, res, { on: hasAlert(store, wanted) });
+        if (input.off) { dropAlert(store, wanted); return json(req, res, {}); }
         if (tooMany(req)) return json(req, res, { error: 'busy' }, 429);
         const link = /^\/(mr|hi|en)\/(queue\?token=\d{1,3}|visit\/[a-z0-9]{13})$/.test(input.link ?? '') ? input.link : '/';
-        const result = askAlert(store, { subscription, token: input.token, lang: LANGS.includes(input.lang) ? input.lang : 'mr', link }, queueNow());
+        const result = askAlert(store, { ...wanted, lang: LANGS.includes(input.lang) ? input.lang : 'mr', link }, queueNow());
         return json(req, res, result, result.error ? 409 : 200);
       }
       case 'chat': {
-        if (!isStaff && !store.read('clinic').sample) return json(req, res, { error: 'missing' }, 404);
+        if (!isStaff && !allMadeUp(store.read('clinic'))) return json(req, res, { error: 'missing' }, 404);
         if (!isStaff && tooMany(req)) return json(req, res, { error: 'busy' }, 429);
         return json(req, res, talk(req, input));
       }
@@ -570,9 +660,11 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       case 'queue': return json(req, res, ...queueAction(input));
       case 'visits': return json(req, res, ...visitAction(input));
       case 'messages': return json(req, res, ...messageAction(input));
+      case 'people': return json(req, res, ...(await peopleAction(input, sessionOf(req))));
+      case 'patient': return json(req, res, ...patientAction(input));
       case 'chats': return json(req, res, ...(await chatAction(input)));
       case 'settings': {
-        const result = settings.save(store, input);
+        const result = settings.save(store, input, dayKey(clock()));
         return json(req, res, result.errors ? result : {}, result.errors ? 422 : 200);
       }
       case 'bills':
@@ -586,12 +678,14 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     }
   }
 
-  /* WhatsApp's own service, when the clinic has put its keys in whatsapp.json */
+  /* WhatsApp's own service, when the clinic has put its keys in whatsapp.json or given them to the host */
 
   function keysOf() {
-    const keys = store.read('whatsapp', null);
+    const keys = store.read('whatsapp', whatsappKeys);
     return keys?.token && keys.phoneId && keys.secret && keys.verify ? keys : null;
   }
+  // Do messages go out by themselves? The assistant answers as soon as there are keys.
+  const automatic = () => { const keys = keysOf(); return keys !== null && keys.automatic !== false; };
 
   async function hook(req, res, url) {
     const keys = keysOf();
@@ -620,14 +714,17 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
   }
 
   const REPORT_AFTER = 30; // Minutes after the clinic closes.
+  // One round at a time, or two of them could send the same message twice.
+  let round = null;
+  const sendDue = () => (round ??= sendMessages(clinicNow()).finally(() => { round = null; }));
   async function sendMessages(clinic) {
+    if (!automatic()) return;
     const keys = keysOf();
-    if (!keys || keys.automatic === false) return;
     const whatsapp = createWhatsApp(keys, { fetcher });
     const facts = messageFacts(clinic);
     for (const { kind, visit } of dueMessages(visits.loadVisits(store), facts)) {
       const key = `${visit.code} ${kind}`;
-      if ((failed.get(key)?.count ?? 0) >= ALLOW_ONE_MORE) continue;
+      if (isSample(visit.phone) || (failed.get(key)?.count ?? 0) >= ALLOW_ONE_MORE) continue;
       try {
         await whatsapp.template(visit.phone, kind, visit.lang, templateValues(kind, visit, facts));
         visits.told(store, visit, kind, 'auto', clock());
@@ -656,9 +753,11 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     if (forgotOn !== dayKey(now)) {
       forgotOn = dayKey(now);
       visits.forgetOld(store, now);
+      accounts.forgetOld(now.getTime());
     }
+    tellDay();
     await tellPhones();
-    await sendMessages(clinic);
+    await sendDue();
   }
 
   function manifest(req, res, lang) {
@@ -684,13 +783,17 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       return json(req, res, { error: 'origin' }, 403);
     }
     if (/^\/(css|js|fonts|img|video)\/[a-z0-9.-]+$/.test(pathname) || pathname === '/favicon.svg' || pathname === '/sw.js') return asset(req, res, pathname);
+    if (pathname === '/map.svg') {
+      const map = store.read('map', null);
+      return map ? send(req, res, 200, TYPES['.svg'], pages.mapSheet(map), { 'Cache-Control': 'public, max-age=31536000, immutable' }) : send(req, res, 404, 'text/plain; charset=utf-8', 'Not found');
+    }
     if (/^\/photo\/d\d{1,3}-[a-f0-9]{8}\.jpg$/.test(pathname)) return file(req, res, path.join(dataDir, 'photos', pathname.slice(7)), true);
     if (pathname === '/manifest.webmanifest') return manifest(req, res, url.searchParams.get('lang'));
     if (pathname === '/robots.txt') return send(req, res, 200, 'text/plain; charset=utf-8', robotsText(clinicNow()));
     if (pathname === '/sitemap.xml' && isLive(clinicNow())) return send(req, res, 200, 'application/xml; charset=utf-8', siteMap(clinicNow(), loadRates(store).at(-1)));
     if (pathname === '/events') {
       const forDesk = url.searchParams.has('desk');
-      if (forDesk && !signedIn(req)) return json(req, res, { error: 'signedOut' }, 401);
+      if (forDesk && !whoIs(req)) return json(req, res, { error: 'signedOut' }, 401);
       return events(req, res, forDesk);
     }
     if (pathname.startsWith('/api/')) return api(req, res, pathname.slice(5), url);
@@ -714,7 +817,16 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     if (req.method === 'POST') {
       if (rest === '/book') return bookVisit(req, res, { ...ctx, query: '' });
       if (rest === '/queue') return takeToken(req, res, { ...ctx, query: '' });
-      if (rest === '/me') return privatePage(req, res, visitPages.minePage(ctx, mineOf((await readForm(req)).codes)));
+      if (rest === '/me') {
+        const { codes } = await readForm(req);
+        if (ctx.account) accounts.keep(cookieOf(req, 'me'), mineOf(codes).map(({ code }) => code), clock().getTime());
+        return privatePage(req, res, visitPages.minePage(ctx, mineOf([...(ctx.account?.codes ?? []), ...codesOf(codes)])));
+      }
+      if (rest === '/sign-in') return signIn(req, res, ctx, url);
+      if (rest === '/sign-out') {
+        accounts.signOut(cookieOf(req, 'me'));
+        return redirect(res, `/${lang}/sign-in`, cookie(req, 'me', '', 0));
+      }
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(req, res, { error: 'method' }, 405);
     const treatment = ctx.list.items.find((item) => rest === `/treatments/${item.id}`);
@@ -725,14 +837,15 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       case '/rates': return redirect(res, `/${lang}/treatments`);
       case '/book': return page(req, res, visitPages.bookPage(ctx, url.searchParams));
       case '/queue': return page(req, res, visitPages.queuePage(ctx));
-      case '/me': return page(req, res, visitPages.minePage(ctx));
+      case '/me': return ctx.account ? privatePage(req, res, visitPages.minePage(ctx, mineOf(ctx.account.codes))) : page(req, res, visitPages.minePage(ctx));
+      case '/sign-in': return signIn(req, res, ctx, url);
       case '/care': return page(req, res, pages.carePage(ctx));
       case '/privacy': return page(req, res, pages.plainPage(ctx, 'privacy'));
       case '/terms': return page(req, res, pages.plainPage(ctx, 'terms'));
       // A phone keeps this page for later, so it must not say that a queue is running.
-      case '/offline': return page(req, res, pages.offlinePage({ ...ctx, queue: { ...ctx.queue, running: false } }));
+      case '/offline': return page(req, res, pages.offlinePage({ ...ctx, who: null, account: null, queue: { ...ctx.queue, running: false } }));
       case '/screen': return page(req, res, staff.screenPage(ctx));
-      case '/chat': if (ctx.clinic.sample) return page(req, res, visitPages.chatPage(ctx));
+      case '/chat': if (allMadeUp(ctx.clinic)) return page(req, res, visitPages.chatPage(ctx));
       // Falls through: only the sample clinic shows this page to everybody.
       default: return page(req, res, pages.missingPage({ ...ctx, path: '/' }), 404);
     }
@@ -742,6 +855,10 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     async handle(req, res) {
       try {
         await route(req, res);
+        if (req.method === 'POST') {
+          tellDay();
+          sendDue().catch((error) => console.error(error)); // A booking is confirmed at once.
+        }
       } catch (error) {
         const status = error.status ?? 500;
         if (status >= 500) console.error(error);
@@ -754,6 +871,6 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
       }
     },
     tick,
-    close: () => [...screens, ...desks].forEach((screen) => screen.end()),
+    close: () => [...screens, ...desks.keys()].forEach((screen) => screen.end()),
   };
 }

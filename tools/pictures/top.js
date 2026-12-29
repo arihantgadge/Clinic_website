@@ -34,7 +34,7 @@ float pop(float t){ t=clamp(t,0.,1.); float u=t-1.; return 1.+2.6*u*u*u+1.6*u*u;
 `;
 
 // A row of teeth that runs round a horseshoe: seven on each side of the middle, 0 1 2 to the right and -1 -2 -3 to the left.
-const ARCH = `
+export const ARCH = `
 const float WIDE[8]=float[8](.225,.205,.225,.225,.225,.32,.32,.32);
 const float EDGE[8]=float[8](0.,.225,.43,.655,.88,1.105,1.425,1.745);
 const float DEEP[8]=float[8](.084,.080,.098,.112,.118,.145,.145,.145);

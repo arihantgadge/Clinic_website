@@ -17,15 +17,30 @@ const setBar = () => {
   bar.classList.toggle('is-stuck', wide.matches ? Boolean(hero) && !over : scrollY > 8);
 };
 
+/* A number that runs up from nothing when its card comes into view. */
+const digits = new Intl.NumberFormat({ mr: 'mr-IN-u-nu-deva', hi: 'hi-IN-u-nu-latn', en: 'en-IN' }[lang], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function countUp(element) {
+  if (!element || calm.matches) return;
+  const [end, begin] = [Number(element.dataset.countUp), performance.now()];
+  const step = (now) => {
+    const part = Math.min(1, Math.max(0, (now - begin) / 1400));
+    element.textContent = digits.format(end * (1 - (1 - part) ** 3));
+    if (part < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 /* Only hide what is still off screen, so nothing ever flickers. */
 const watcher = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     entry.target.classList.remove('is-below');
+    countUp(entry.target.querySelector('[data-count-up]'));
     watcher.unobserve(entry.target);
   }
 }, { rootMargin: '0px 0px -8% 0px' });
 const rise = (root) => {
+  if (calm.matches) return; // Whoever wants no movement sees everything at once.
   for (const element of root.querySelectorAll('[data-rise]')) {
     if (element.getBoundingClientRect().top < innerHeight) continue;
     element.classList.add('is-below');
@@ -85,10 +100,13 @@ wide.addEventListener('change', films);
 films();
 
 live(); // Numbers of the queue, wherever they stand on the page.
+if (document.querySelector('[data-room]')) import('./room.js'); // The clinic and its day, on the home page.
+if (document.querySelector('[data-show]')) import('./show-token.js'); // The phone that shows how to take a token.
+if (document.querySelector('[data-tip-film]')) import('./tip-films.js'); // The films on the braces care cards.
 
 /* Somebody with a visit sees it on the home page in place of the next free time. */
 const card = document.querySelector('[data-next-card]');
-if (card && codes().length) {
+if (card && (codes().length || card.matches('[data-account]'))) {
   fetch('/api/mine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codes: codes(), lang }) })
     .then((response) => (response.ok ? response.json() : null))
     .then((next) => {

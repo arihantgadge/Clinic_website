@@ -1,10 +1,10 @@
 // Booking a visit, the page of one visit, the live queue, "My visits" and the page for trying the assistant.
 import {
-  addDays, clockText, dayKey, dayName, dayShort, dayText, hhmmOf, midSentence, minuteText, monthText, num, openStatus, rateText, weekday, WEEK,
+  addDays, clockText, dayKey, dayName, dayShort, dayText, hhmmOf, instantOf, midSentence, minuteText, monthText, num, openStatus, rateText, weekday, WEEK,
 } from '../format.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
-import { doctorName, exactText, whenText } from '../messages.js';
+import { directionsLink, doctorName, exactText, isSample, messageText, shortWay, waLink, whenText } from '../messages.js';
 import { tokensFromHome } from '../queue.js';
 import { byGroup } from '../rates.js';
 import { freeTimes, minutesFor, nextFree, opensBooking, rulesOf } from '../slots.js';
@@ -175,7 +175,7 @@ ${pageHead(t.book.title, html`<p class="title-3 quiet">${t.book.intro}</p>`)}
   <aside class="card book-side" aria-labelledby="yours-title">
     <h2 class="heading-6" id="yours-title">${t.book.yours}</h2>
     <div class="book-sum" data-part="sum">
-      <span class="tile">${picture(pictureFor(ctx, treatment?.id), true)}</span>
+      <span class="tile">${picture(pictureFor(ctx, treatment?.id), true, '4.75rem')}</span>
       <div><p class="title-3">${treatment?.name[lang] ?? t.book.notSure}</p>
         <p class="caption-2 quiet">${treatment ? rateText(treatment, lang) ?? fill(t.book.minutes, { n: num(minutes, lang) }) : t.book.notSureMore}</p>
         <p class="caption-2 quiet">${doctor ? doctorName(clinic, doctor, lang) : clinic.doctors.length > 1 ? t.book.any : clinic.doctors[0].name[lang]}</p></div>
@@ -217,7 +217,7 @@ function visitCard(ctx, visit, actions = '') {
     : visit.token !== null && html`<p class="next-token">${num(visit.token, lang)}</p>`}
   <p class="caption-1">${visit.name}</p>
   ${actions && html`<div class="next-actions">${actions}</div>`}
-  <span class="next-picture">${picture(pictureFor(ctx, visit.treatment), true)}</span>
+  <span class="next-picture">${picture(pictureFor(ctx, visit.treatment), true, '(min-width: 900px) 13rem, 9.5rem')}</span>
 </div>`;
 }
 
@@ -245,7 +245,47 @@ function rateCard(ctx, visit) {
 </form>`;
 }
 
-export function visitPage(ctx, visit, { fresh = false, error = null } = {}) {
+// With a PIN of their own the visits open on any phone. Only somebody who holds the link of a visit can choose one.
+const spaced = (phone) => phone.replace(/^(\d{5})(\d{5})$/, '$1 $2');
+function pinCard({ lang, t, account, hasPin }, visit, { error, done }) {
+  const words = t.visit.pin;
+  const phone = spaced(visit.phone ?? '');
+  if (!phone || (account && !done)) return '';
+  if (account) return html`<section class="card notice notice-good" id="pin">${icon('done')}<div><p class="title-3">${words.done}</p><p class="body-6">${fill(words.doneBody, { phone })} <a class="plain-link" href="/${lang}/me">${t.nav.mine}</a></p></div></section>`;
+  const known = hasPin(visit.phone);
+  return html`
+<details class="card ask" id="pin" ${error && raw('open')}>
+  <summary class="title-3"><span class="quick-icon">${icon('user')}</span>${words.title}${icon('down')}</summary>
+  <p class="body-6 quiet">${fill(known ? words.known : words.body, { phone })}</p>
+  <form class="pin-form" method="post" data-pin><input type="hidden" name="codes"><label class="title-4" for="own-pin">${words.label}</label>
+    <div class="have-row"><input class="input title-1 pin-field" id="own-pin" name="pin" ${raw(known ? 'type="password" autocomplete="current-password"' : 'type="text" autocomplete="off"')} inputmode="numeric" maxlength="6" required aria-describedby="own-pin-error" ${error && raw('aria-invalid="true"')}><button class="btn btn-main button-md" name="do" value="pin">${known ? words.enter : words.choose}</button></div>
+    ${errorLine(error && words.errors[error], 'own-pin-error')}</form>
+</details>`;
+}
+
+// So that nobody forgets. The first calendar is the one of the device that asks.
+function keepCard(ctx, visit) {
+  const { lang, t, apple, automatic, pushKey } = ctx;
+  const words = t.visit.calendar;
+  const links = calendarLinks(ctx, visit);
+  const order = apple ? ['apple', 'google', 'outlook'] : ['google', 'apple', 'outlook'];
+  return html`
+<section class="card side-card keep-card">
+  <h2 class="title-1">${words.title}</h2>
+  <p class="keep-ways">${order.map((way, i) => html`<a class="btn ${i ? 'btn-line' : 'btn-main'} button-md" href="${links[way]}" ${way !== 'apple' && raw('target="_blank" rel="noopener noreferrer"')}>${i === 0 && icon('calendarAdd')}<span>${words.ways[way]}</span></a>`)}</p>
+  <p class="caption-2 quiet">${words.body}</p>
+  ${automatic && !isSample(visit.phone)
+    ? html`<p class="keep-sent title-4">${icon('whatsapp')}${words.sent}</p>`
+    : html`<a class="btn btn-quiet button-md" href="${waLink(visit.phone, messageText('booked', visit, { ...ctx, names: Object.fromEntries(ctx.list.items.map((item) => [item.id, item.name])) }))}" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}<span>${words.whatsapp}</span></a>`}
+  <div class="alert-row" data-remind="${visit.code}" data-key="${pushKey}" data-words="${JSON.stringify(words.note)}" hidden>
+    <span class="quick-icon">${icon('bell')}</span>
+    <p><span class="title-3">${words.alert}</span><span class="line caption-2 quiet" data-remind-note>${words.note.off}</span></p>
+    <button class="switch" type="button" role="switch" aria-checked="false" aria-label="${words.alert}" data-remind-switch><i></i></button>
+  </div>
+</section>`;
+}
+
+export function visitPage(ctx, visit, { fresh = false, error = null, pinError = null, pinDone = false } = {}) {
   const { clinic, lang, t, now, queue } = ctx;
   const words = t.visit;
   const offer = openOffer(visit, now);
@@ -264,7 +304,7 @@ export function visitPage(ctx, visit, { fresh = false, error = null } = {}) {
     css: ['visits'],
     js: ['visit', ...(following ? ['queue'] : [])],
     body: html`
-<div class="wrap visit" data-visit="${visit.code}">
+<div class="wrap visit" data-visit="${visit.code}" ${ctx.account && raw('data-account')}>
   <div class="visit-main">
     <header class="visit-head">
       ${fresh && status !== 'cancelled' && html`<span class="done-mark">${icon('check')}</span>`}
@@ -286,6 +326,7 @@ export function visitPage(ctx, visit, { fresh = false, error = null } = {}) {
   </div>
   <div class="visit-side">
     ${rateCard(ctx, visit)}
+    ${coming && visit.status === 'booked' && keepCard(ctx, visit)}
     ${coming && visit.status === 'booked' && !offer && (changes || visit.wait) && html`
     <section class="card side-card">
       <h2 class="title-1">${words.earlier.title}</h2>
@@ -293,11 +334,11 @@ export function visitPage(ctx, visit, { fresh = false, error = null } = {}) {
       ${visit.wait ? doButton('stop', words.earlier.stop) : doButton('earlier', words.earlier.button, 'btn-quiet')}
     </section>`}
     <ul class="card rows title-3">
-      ${coming && visit.status === 'booked' && html`<li><a href="/${lang}/visit/${visit.code}/calendar.ics" download="visit.ics"><span class="quick-icon">${icon('calendarAdd')}</span>${words.calendar}${icon('caretRight')}</a></li>`}
       ${clinic.whatsapp && html`<li>${whatsappLink(ctx, 'row-whatsapp', question, words.whatsapp)}</li>`}
-      <li><a href="/${lang}/#find"><span class="quick-icon">${icon('pin')}</span>${t.nav.visit}${icon('caretRight')}</a></li>
+      <li><a href="${directionsLink(clinic)}" target="_blank" rel="noopener noreferrer"><span class="quick-icon">${icon('pin')}</span>${t.find.way}${icon('out')}</a></li>
       ${!coming && visit.status !== 'here' && opensBooking(clinic) && html`<li><a href="${bookLink(ctx, { for: visit.treatment })}"><span class="quick-icon">${icon('calendar')}</span>${words.again}${icon('caretRight')}</a></li>`}
     </ul>
+    ${pinCard(ctx, visit, { error: pinError, done: pinDone })}
     ${coming && html`
     <details class="card ask">
       <summary class="title-3"><span class="quick-icon quick-icon-bad">${icon('close')}</span>${words.cancel}${icon('down')}</summary>
@@ -405,7 +446,7 @@ ${pageHead(words.title, html`<p class="title-3 quiet">${words.intro}</p>`)}
       <p class="caption-2 quiet" data-fresh-page></p>
     </section>` : html`
     <section class="card now-card is-off">
-      <span class="tile">${picture('consultation', true)}</span>
+      <span class="tile">${picture('consultation', true, '9rem')}</span>
       <h2 class="heading-4">${words.off}</h2>
       <p class="status caption-1 ${status.open ? 'is-open' : ''}"><span class="status-dot"></span>${status.text}</p>
       <p class="body-3 quiet">${words.offBody}</p>
@@ -459,7 +500,7 @@ export function nextOf(ctx, found) {
 /* The visits saved on this phone. The browser sends their codes; nobody can look up a visit by a phone number. */
 
 export function minePage(ctx, found = null) {
-  const { clinic, lang, t, now } = ctx;
+  const { clinic, lang, t, now, account } = ctx;
   const words = t.mine;
   const when = (visit) => (visit.time === null ? `${visit.day} 9999` : `${visit.day} ${String(visit.time).padStart(4, '0')}`);
   const coming = (found ?? []).filter((visit) => isComing(visit, now) || statusOf(visit, now) === 'here').sort((a, b) => when(a).localeCompare(when(b)));
@@ -473,17 +514,23 @@ export function minePage(ctx, found = null) {
     js: ['mine'],
     body: html`
 ${pageHead(words.title)}
-<div class="wrap mine" data-mine data-ready="${String(found !== null)}">
+<div class="wrap mine" data-mine data-ready="${String(found !== null)}" ${account && raw('data-account')}>
   ${coming.length > 0 && html`<ul class="mine-coming">${coming.map((visit) => html`<li data-code="${visit.code}">${visitCard(ctx, visit, html`<a class="btn btn-white button-sm" href="${link(visit)}">${words.open}</a><span class="round" aria-hidden="true">${icon('right')}</span>`)}</li>`)}</ul>`}
   ${!found?.length && html`
   <section class="card empty-card" data-empty>
-    <span class="tile">${picture('consultation', true)}</span>
+    <span class="tile">${picture('consultation', true, '9rem')}</span>
     <h2 class="heading-5">${words.none}</h2>
     <p class="body-3 quiet">${words.noneBody}</p>
     <div class="actions">${bookButton(ctx)}</div>
   </section>`}
   ${before.length > 0 && html`<section><h2 class="heading-6">${words.before}</h2>
     <ul class="card rows title-3">${before.map((visit) => html`<li data-code="${visit.code}"><a href="${link(visit)}"><span class="tile">${picture(pictureFor(ctx, visit.treatment), true)}</span><span>${treatmentOf(ctx, visit.treatment)?.name[lang] ?? t.book.notSure}<span class="line caption-2 quiet">${visit.time === null ? dayText(visit.day, dayKey(now), lang) : whenText(visit, now, lang)}</span></span>${statusChip(ctx, visit)}</a></li>`)}</ul></section>`}
+  <section class="card install">
+    <span class="quick-icon">${icon(account ? 'userOn' : 'user')}</span>
+    ${account
+    ? html`<p class="title-3">${fill(words.signedIn, { phone: spaced(account.phone) })}</p><form method="post" action="/${lang}/sign-out" data-sign-out><button class="btn btn-quiet button-sm">${t.signIn.out}</button></form>`
+    : html`<div><h2 class="title-3">${words.signIn}</h2><p class="caption-2 quiet">${words.signInBody}</p></div><a class="btn btn-quiet button-sm" href="/${lang}/sign-in">${t.signIn.button}</a>`}
+  </section>
   <section class="card install" data-install hidden>
     <span class="quick-icon">${icon('mobile')}</span>
     <div><h2 class="title-3">${words.install}</h2><p class="caption-2 quiet" data-how="${words.installHow}">${words.installBody}</p></div>
@@ -495,23 +542,47 @@ ${pageHead(words.title)}
     <li><a href="/${lang}/#faq"><span class="quick-icon">${icon('chat')}</span>${t.foot.questions}${icon('caretRight')}</a></li>
     ${clinic.whatsapp && html`<li>${whatsappLink(ctx, 'row-whatsapp')}</li>`}
   </ul>
-  ${found?.length > 0 && html`<button class="text-link title-4" type="button" data-forget>${words.forget}</button>`}
+  ${found?.length > 0 && !account && html`<button class="text-link title-4" type="button" data-forget>${words.forget}</button>`}
   <noscript><p class="card notice title-3">${words.noScript}</p></noscript>
 </div>`,
   });
 }
 
-// A calendar file, so the visit shows in the patient's own calendar and rings an hour before.
+/* The visit in the patient's own calendar */
+
+const stamp = (date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
+function eventOf({ clinic, lang, t, base }, visit) {
+  const words = t.visit.calendar;
+  const start = instantOf(visit.day, visit.time);
+  return {
+    title: [fill(words.event, { clinic: clinic.name[lang] }), doctorName(clinic, visit.doctor, lang)].filter(Boolean).join(', '),
+    start,
+    end: new Date(start.getTime() + visit.minutes * 60_000),
+    where: clinic.address.lines[lang].filter(Boolean).join(', '),
+    about: `${t.visit.change}: ${base}/${lang}/visit/${visit.code}\n${words.way}: ${shortWay(clinic)}`,
+  };
+}
+// Google and Outlook open with the visit filled in. Google rings half an hour before unless somebody has changed that.
+// An iPhone or a Mac opens the file itself in its calendar.
+// Somebody who has not signed in to Google would get a page of advertising, and the visit would be lost. So a computer goes
+// through Google's sign in, which passes everybody else straight on. On a phone the plain link opens the calendar app.
+function calendarLinks(ctx, visit) {
+  const { title, start, end, where, about } = eventOf(ctx, visit);
+  const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${stamp(start)}/${stamp(end)}`, ctz: 'Asia/Kolkata', location: where, details: about })}`;
+  return {
+    google: ctx.handheld ? google : `https://accounts.google.com/ServiceLogin?${new URLSearchParams({ service: 'cl', continue: google })}`,
+    apple: `/${ctx.lang}/visit/${visit.code}/calendar.ics`,
+    outlook: `https://outlook.live.com/calendar/0/deeplink/compose?${new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: title, startdt: start.toISOString(), enddt: end.toISOString(), location: where, body: about })}`,
+  };
+}
 export function calendarFile(ctx, visit) {
-  const { clinic, lang, t, base, now } = ctx;
-  const stamp = (date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  const start = new Date(Date.parse(`${visit.day}T00:00:00+05:30`) + visit.time * 60_000);
+  const { clinic, lang, now } = ctx;
+  const { title, start, end, where, about } = eventOf(ctx, visit);
   const safe = (words) => words.replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n');
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//clinic//visits//EN', 'BEGIN:VEVENT', `UID:${visit.code}@clinic`, `DTSTAMP:${stamp(now)}`,
-    `DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + visit.minutes * 60_000))}`,
-    `SUMMARY:${safe(clinic.name[lang])}`, `LOCATION:${safe(clinic.address.lines[lang].filter(Boolean).join(', '))}`, `DESCRIPTION:${safe(`${t.visit.change}: ${base}/${lang}/visit/${visit.code}`)}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${safe(clinic.name[lang])}`, 'TRIGGER:-PT1H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR',
+    `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${safe(title)}`, `LOCATION:${safe(where)}`, `DESCRIPTION:${safe(about)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${safe(clinic.name[lang])}`, 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR',
   ];
   // Calendar lines may be 75 bytes long at most.
   const fold = (line) => {

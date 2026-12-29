@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createDecipheriv, createECDH, createHmac, createPublicKey, randomBytes, verify } from 'node:crypto';
 import { test } from 'node:test';
-import { askAlert, loadAlerts, push, pushKeys, readSubscription, takeAlerts } from '../src/push.js';
+import { askAlert, dropAlert, hasAlert, loadAlerts, push, pushKeys, readSubscription, takeAlerts } from '../src/push.js';
 import { createMemory } from '../src/store.js';
 
 const b64 = (value) => Buffer.from(value).toString('base64url');
@@ -66,4 +66,22 @@ test('each person is told once when the turn is close and once when it comes', (
   assert.deepEqual(takeAlerts(store, near).map(({ token, told, ahead }) => [token, told, ahead]), [[4, 1, 1]]);
   assert.deepEqual(takeAlerts(store, near), []);
   assert.equal(takeAlerts(store, { ...queue, current: 4, waiting: [5, 6], wait: [10, 20] })[0].told, 2);
+});
+
+test('a visit rings once, half an hour before, and is forgotten when it is over', () => {
+  const store = createMemory();
+  const closed = { running: false };
+  const subscription = readSubscription(phone().given);
+  const other = readSubscription(phone('https://fcm.googleapis.com/fcm/send/other').given);
+  const [mine, theirs] = [{ subscription, visit: 'abcdefghjkmnp' }, { subscription: other, visit: 'abcdefghjkmnp' }];
+  for (const wanted of [mine, mine, theirs]) assert.deepEqual(askAlert(store, { ...wanted, lang: 'en' }, closed), {});
+  assert.equal(loadAlerts(store).length, 2);
+  assert.deepEqual([hasAlert(store, mine), hasAlert(store, { subscription, visit: 'other' })], [true, false]);
+  dropAlert(store, theirs);
+  assert.deepEqual(takeAlerts(store, closed, () => 0), [], 'not yet');
+  assert.equal(takeAlerts(store, closed, () => 5000)[0].visit, 'abcdefghjkmnp');
+  assert.deepEqual(takeAlerts(store, closed, () => 5000), [], 'only once');
+  assert.equal(takeAlerts(store, closed, () => 9000).length, 1, 'moved to a later time');
+  assert.deepEqual(takeAlerts(store, closed, () => null), []);
+  assert.equal(loadAlerts(store).length, 0);
 });

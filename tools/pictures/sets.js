@@ -1,4 +1,4 @@
-// The large pictures: the treatment room, the first picture of the phone app and others with a set of their own.
+// The large pictures: the first picture of the phone app, the teeth that move into line, and the icon. Each has a set of its own.
 // The pieces are in shader.js. Here the camera has a real lens, so what is near or far goes soft. The films at the top of the website are in top.js.
 export const PROPS = `
 #define MINT 21.
@@ -36,13 +36,14 @@ vec2 brush(vec3 p){
   float head=box(p-vec3(1.42,.02,0.),vec3(.40,.052,.150),.05); vec2 r=vec2(smin(d,head,.09)*.85,WHITE);
   r=U(r,vec2(box(q-vec3(-1.05,.03,0.),vec3(.62,.115,.085),.08)*.9,TEAL));
   vec3 b=p-vec3(1.42,.215,0.); vec2 c=vec2(.082,.078); vec2 id=clamp(floor(b.xz/c+.5),vec2(-4.,-1.),vec2(4.,1.)); vec2 l=b.xz-id*c; float h=.155+.030*cos(id.x*1.55);
-  float t=max(length(l)-.034,abs(b.y+.155-h)-h); float o=mod(id.x+id.y+8.,2.); return U(r,vec2(t*.8,o<.5?TEAL:WHITE));
+  float t=max(length(l)-.037,abs(b.y+.155-h)-h); float o=mod(id.x+id.y+8.,2.); return U(r,vec2(t*.8,o<.5?TEAL:MINT));
 }
 float leaf(vec3 p){ float l=length(p.xy*vec2(1.,.46)-vec2(.30,0.))-.46; float o=length(p.xy*vec2(1.,.46)+vec2(.30,0.))-.46; float d=smax(l,o,.02); float z=p.z-.25*p.x*p.x-.02*cos(p.y*22.+abs(p.x)*16.)*.25; return smax(d,abs(z)-.012,.02)*.55; }
 `;
 
 export const LENS = `
 uniform vec3 uFrom; uniform vec3 uTo; uniform vec3 uLens; uniform float uOpen;
+uniform vec4 uPart; // Which piece of the whole picture this is: where it begins, and how large the whole is.
 const float FAR=26.;
 bool march(vec3 o,vec3 d,out float t,out float m){
   t=0.; m=0.; for(int i=uZero;i<STEPS;i++){ vec2 h=map(o+d*t); if(h.x<.0006+t*.00003){ m=h.y; return true; } t+=h.x*.92; if(t>FAR) return false; } return false;
@@ -89,9 +90,9 @@ void main(){
   vec3 f=normalize(uTo-uFrom),x=normalize(cross(f,vec3(0.,1.,0.))),y=cross(x,f);
   for(int s=uZero;s<SPP;s++){
     vec3 j=rnd(); vec2 g=sqrt(-2.*log(max(j.x,1e-5)))*vec2(cos(2.*PI*j.y),sin(2.*PI*j.y))*.45;
-    vec2 u=(2.*(gl_FragCoord.xy+g)-uRes)/uRes.y; vec3 l=rnd(); vec2 lens=sqrt(l.x)*vec2(cos(2.*PI*l.y),sin(2.*PI*l.y))*uOpen;
+    vec2 u=(2.*(gl_FragCoord.xy+uPart.xy+g)-uPart.zw)/uPart.w; vec3 l=rnd(); vec2 lens=sqrt(l.x)*vec2(cos(2.*PI*l.y),sin(2.*PI*l.y))*uOpen;
     vec3 aim=uFrom+(f+(x*u.x+y*u.y)*uLens.x)*uLens.y; vec3 o=uFrom+x*lens.x+y*lens.y;
-    sum+=trace(o,normalize(aim-o),gl_FragCoord.xy/uRes);
+    sum+=trace(o,normalize(aim-o),(gl_FragCoord.xy+uPart.xy)/uPart.zw);
   }
   outColor=sum/float(SPP);
 }`;
@@ -120,7 +121,7 @@ Mat look(float m,vec3 p){
 }
 `;
 
-const NO_ROOM = `
+export const NO_ROOM = `
 vec4 back(vec2 at){ return vec4(0.); }
 vec3 env(vec3 d){
   vec3 wall=mix(vec3(.42,.70,.69),vec3(.88,.66,.57),smoothstep(-.75,.85,d.x)); vec3 c=mix(wall*.30,wall*.68+vec3(.06),smoothstep(-.85,.9,d.y));
@@ -129,47 +130,6 @@ vec3 env(vec3 d){
   c+=vec3(.72,1.,.97)*3.4*panel(d,normalize(vec3(-.95,.05,-.32)),vec3(0.,1.,0.),vec2(.16,.80),.06);
   c+=vec3(1.)*1.5*panel(d,normalize(vec3(.30,.95,.30)),vec3(0.,0.,1.),vec2(.7,.5),.25);
   return c;
-}
-`;
-
-// A treatment room: a chair, its lamp and tray, a stool, a window with blinds and a plant.
-const ROOM = `
-vec2 leafAt(vec3 p,vec3 at,float turn,float lean,float k){ p-=at; p.xz*=rot(turn); p.yz*=rot(lean); return vec2(leaf((p-vec3(0.,k,0.))/k)*k,LEAF); }
-vec2 map(vec3 w){
-  vec2 r=vec2(w.y+1.,WOOD);
-  float wall=w.z+2.4; vec2 hole=w.xy-vec2(.98,.98); float win=box2(hole,vec2(.92,1.12),.12);
-  r=U(r,vec2(smax(wall,-win,.03),WALL)); r=U(r,vec2(max(w.z+2.62,win-.2),SKY)); r=U(r,vec2(max(abs(win)-.035,abs(w.z+2.36)-.05),WHITE));
-  // The chair lies along x, its head to the left.
-  vec3 c=w-vec3(-.10,-.12,0.);
-  float cushion=box(c-vec3(.12,-.12,0.),vec3(.52,.095,.31),.09);
-  vec3 b=c-vec3(-.34,-.12,0.); b.xy*=rot(.66); cushion=smin(cushion,box(b-vec3(-.56,.02,0.),vec3(.60,.085,.29),.08),.10);
-  vec3 l=c-vec3(.58,-.13,0.); l.xy*=rot(.34); cushion=smin(cushion,box(l-vec3(.42,.0,0.),vec3(.44,.080,.27),.075),.10);
-  r=U(r,vec2(cushion,SEAT));
-  vec3 h=b-vec3(-1.30,.06,0.); r=U(r,vec2(box(h,vec3(.17,.075,.19),.07),SEAT)); r=U(r,vec2(cap(b,vec3(-1.10,.0,0.),vec3(-1.30,.02,0.),.035),CHROME));
-  float shell=box(c-vec3(.12,-.265,0.),vec3(.50,.055,.27),.05); shell=smin(shell,box(b-vec3(-.52,-.115,0.),vec3(.52,.045,.24),.04),.10); shell=smin(shell,box(l-vec3(.36,-.115,0.),vec3(.38,.04,.23),.035),.10); r=U(r,vec2(shell,WHITE));
-  float base=box(w-vec3(.02,-.66,0.),vec3(.17,.30,.17),.07); base=smin(base,box(w-vec3(.10,-.945,0.),vec3(.62,.055,.34),.05),.12); r=U(r,vec2(base,WHITE));
-  vec3 a=vec3(c.x,c.y,abs(c.z)); float arm=min(cap(a,vec3(-.16,-.16,.36),vec3(-.16,.10,.36),.030),cap(a,vec3(.30,.10,.36),vec3(.02,-.18,.34),.024)); r=U(r,vec2(arm,WHITE)); r=U(r,vec2(cap(a,vec3(-.24,.12,.36),vec3(.34,.12,.36),.048),SEAT));
-  // The lamp on its arm.
-  float pole=cap(w,vec3(.72,-.95,-.72),vec3(.72,1.35,-.72),.040); pole=min(pole,cap(w,vec3(.72,1.35,-.72),vec3(-.05,1.50,-.45),.030)); pole=min(pole,cap(w,vec3(-.05,1.50,-.45),vec3(-.42,1.24,-.05),.024)); r=U(r,vec2(pole,WHITE));
-  r=U(r,vec2(min(length(w-vec3(.72,1.35,-.72))-.062,length(w-vec3(-.05,1.50,-.45))-.050),TEAL));
-  vec3 k=w-vec3(-.50,1.13,.02); k.xy*=rot(.36); k.yz*=rot(-.20); float head=box(k,vec3(.27,.050,.15),.045); r=U(r,vec2(head,WHITE)); r=U(r,vec2(box(k-vec3(0.,-.050,0.),vec3(.20,.012,.10),.01),LAMP)); r=U(r,vec2(cap(vec3(k.x,k.y,abs(k.z)),vec3(.0,-.01,.15),vec3(.0,-.01,.24),.016),TEAL));
-  // The tray with instruments.
-  float t=cap(w,vec3(.72,.05,-.72),vec3(1.02,.16,-.10),.028); t=min(t,cap(w,vec3(1.02,.16,-.10),vec3(.98,.20,.42),.026)); r=U(r,vec2(t,WHITE));
-  vec3 y=w-vec3(.98,.27,.46); r=U(r,vec2(box(y,vec3(.36,.045,.20),.04),WHITE)); r=U(r,vec2(box(y-vec3(0.,.05,0.),vec3(.31,.012,.155),.01),MINT));
-  vec3 q=y-vec3(clamp(floor(y.x/.13+.5),-2.,2.)*.13,.05,-.02); r=U(r,vec2(min(cap(q,vec3(0.,.02,.06),vec3(0.,.05,-.12),.020),cap(q,vec3(0.,.05,-.12),vec3(0.,.12,-.17),.009)),CHROME));
-  // The stool.
-  vec3 s=w-vec3(.62,0.,1.22); r=U(r,vec2(cyl(s-vec3(0.,-.42,0.),.060,.25,.055),SEAT)); r=U(r,vec2(cyl(s-vec3(0.,-.70,0.),.24,.030,.01),CHROME)); r=U(r,vec2(cyl(s-vec3(0.,-.965,0.),.022,.24,.02),WHITE));
-  // A cabinet with a plant.
-  vec3 g=w-vec3(-1.62,-.56,-1.55); r=U(r,vec2(box(g,vec3(.46,.44,.34),.05),WHITE)); r=U(r,vec2(box(vec3(g.x,abs(g.y-.0)-.21,g.z-.345),vec3(.40,.012,.012),.008),MINT)); r=U(r,vec2(length(vec3(g.x,abs(g.y)-.10,g.z-.36))-.030,TEAL));
-  vec3 o=w-vec3(-1.62,.02,-1.50); r=U(r,vec2(smax(cone(o,vec3(0.,-.10,0.),vec3(0.,.10,0.),.115,.150),abs(o.y)-.13,.02),PEACH));
-  for(int i=uZero;i<7;i++){ float f=float(i); r=U(r,leafAt(o,vec3(0.,.10,0.),f*2.4+.4,.24+.10*mod(f,3.),.34+.06*mod(f*1.7,2.))); }
-  return r;
-}`;
-const DAYLIGHT = `
-vec4 back(vec2 at){ return vec4(.80,.90,.88,1.); }
-vec3 env(vec3 d){
-  vec3 wall=mix(vec3(.52,.78,.76),vec3(.96,.80,.72),smoothstep(-.7,.9,d.x)); vec3 c=mix(wall*.16,wall*.42,smoothstep(-.8,.8,d.y));
-  c+=vec3(1.,.98,.95)*7.5*panel(d,normalize(vec3(-.62,.72,.62)),vec3(0.,1.,0.),vec2(.34,.28),.06); c+=vec3(1.,.90,.82)*1.8*panel(d,normalize(vec3(.95,.30,.35)),vec3(0.,1.,0.),vec2(.35,.9),.10); return c;
 }
 `;
 
@@ -198,28 +158,13 @@ vec2 map(vec3 p){
   return r;
 }`;
 
-const SQUARE = { width: 1200, height: 1200, passes: 100, out: [[560, 560, 0.88], [160, 160, 0.92]], room: NO_ROOM, from: [0, 0.5, 9], to: [0.1, 0, 0], lens: 0.160, focus: 8.6, open: 0.01 };
-
 export const SETS = {
-  room: { width: 1300, height: 1560, passes: 150, out: [[1000, 1200, 0.82], [600, 720, 0.8]], room: DAYLIGHT, map: ROOM, steps: 300, from: [1.65, 0.85, 6.3], to: [-0.14, -0.24, -0.3], lens: 0.292, focus: 6.4, open: 0.03 },
   straight: { width: 1500, height: 675, passes: 56, frames: 24, out: [[1200, 540, 0.78], [720, 324, 0.76]], room: NO_ROOM, map: LINE_UP, steps: 300, from: [0.5, 0.05, 11], to: [0, -0.24, 0], lens: 0.0915, focus: 10.6, open: 0.01 },
   icon: {
     width: 1024, height: 1024, passes: 90, type: 'image/png', out: [[512, 512, 1], [192, 192, 1]], from: [0, 0.35, 9], to: [0, -0.10, 0], lens: 0.172, focus: 8.7, open: 0.01,
     room: NO_ROOM.replace('return vec4(0.);', 'float g=exp(-dot(at-vec2(.36,.66),at-vec2(.36,.66))*2.6); return vec4(mix(vec3(.004,.150,.150),vec3(.035,.50,.47),g),1.);'),
     map: 'vec2 map(vec3 p){ vec3 t=p; t.xz*=rot(.30); return vec2(tooth(t),ENAMEL); }',
   },
-  'care-brush': { ...SQUARE, map: `vec2 map(vec3 p){
-    vec3 t=p-vec3(-.42,-.22,-.15); t.xz*=rot(.38); vec2 r=vec2(tooth(t/.72)*.72,ENAMEL);
-    vec3 b=p-vec3(.62,-.22,.30); b.xy*=rot(.66); b.x=-b.x; b.y=-b.y; r=U(r,brush((b+vec3(-.20,.30,0.))/.70)*vec2(.70,1.));
-    float f=length(p-vec3(-.74,.52,.25))-.13; f=smin(f,length(p-vec3(-.92,.42,.28))-.10,.05); f=smin(f,length(p-vec3(-.62,.64,.22))-.085,.05); r=U(r,vec2(f,FOAM));
-    float s=min(star4(p-vec3(-1.05,1.0,0.),.16),star4(p-vec3(.62,-.98,.2),.13)); return U(r,vec2(s,STAR)); }` },
-  'care-food': { ...SQUARE, map: `
-    float whole(vec3 p){ p.xz*=1.+.17*smoothstep(.35,-.60,p.y); vec2 q=vec2(length(p.xz),p.y*.86); return (length(vec2(q.x-.215,q.y))-.455)*.92; }
-    vec2 map(vec3 p){
-    vec3 a=p-vec3(-.24,.14,-.25); vec2 r=vec2(whole(a/1.06)*1.06*.9,APPLE); r=U(r,vec2(cap(a,vec3(0.,.38,0.),vec3(.07,.78,.02),.028),DENTIN)); vec3 l=a-vec3(.26,.72,.03); l.xy*=rot(-1.15); l.xz*=rot(.5); r=U(r,vec2(leaf(l/.30)*.30,LEAF));
-    // Two pieces lie on their skin, the flesh towards us.
-    for(int i=uZero;i<2;i++){ vec3 c=p-(i==0?vec3(.66,-.40,.42):vec3(-.02,-.56,.86)); c.xz*=rot(i==0?.42:-.20); c.xy*=rot(i==0?.10:-.06); c/=.84; vec3 q=vec3(c.z,c.x,-c.y); float skin=whole(q); float cut=abs(q.x)*.866-q.z*.5; r=U(r,vec2(smax(skin,cut,.03)*.84,cut>skin-.006?FLESH:APPLE)); }
-    return r; }` },
   // The first picture of the phone app: a tooth with a shield, and rings of light around it.
   welcome: {
     width: 1500, height: 1500, passes: 100, out: [[900, 900, 0.86], [480, 480, 0.86]], room: NO_ROOM, from: [0, 0.75, 9], to: [0, 0.02, 0], lens: 0.182, focus: 8.6, open: 0.02,

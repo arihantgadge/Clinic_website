@@ -2,7 +2,7 @@ import { foundLines } from '../found.js';
 import { LANG_NAMES, LANG_SHORT, LANGS, minuteOfDay } from '../format.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
-import { waLink } from '../messages.js';
+import { instagramAddress, waLink } from '../messages.js';
 import { opensBooking } from '../slots.js';
 import { fill } from '../text.js';
 import { iconLink } from './pictures.js';
@@ -13,7 +13,7 @@ export const mark = (on, word = 'page') => (on ? raw(`aria-current="${word}"`) :
 
 export const confirmChip = (t) => html`<span class="chip chip-wait caption-4">${t.toConfirm}</span>`;
 // The note that a page is a demo, or that everything on it is made up.
-export const demoNote = ({ clinic, t }) => clinic.demo && (clinic.sample ? t.sampleNote : t.demoNote);
+export const demoNote = ({ clinic, t }) => clinic.demo && (clinic.sample === true ? t.sampleNote : clinic.sample ? t.visitsNote : t.demoNote);
 
 export const bookLink = ({ lang }, values = {}) => {
   const query = new URLSearchParams(Object.entries(values).filter(([, value]) => value !== null && value !== undefined && value !== ''));
@@ -31,7 +31,7 @@ export function callButton({ clinic, t }, look = 'btn-line') {
 }
 
 export const instagramLink = ({ clinic, t }, look) =>
-  clinic.instagram && html`<a class="text-link ${look}" href="https://www.instagram.com/${clinic.instagram}/" target="_blank" rel="noopener noreferrer">${t.facts.instagram}${icon('out')}</a>`;
+  clinic.instagram && html`<a class="text-link ${look}" href="${instagramAddress(clinic)}" target="_blank" rel="noopener noreferrer">${t.facts.instagram}${icon('out')}</a>`;
 // The clinic's own WhatsApp. words: what the patient's message starts with.
 export const whatsappLink = ({ clinic, t, lang }, look, words = fill(t.messages.toClinic, { clinic: clinic.name[lang] }), label = t.whatsapp) =>
   clinic.whatsapp && html`<a class="${look}" href="${waLink(clinic.whatsapp, words)}" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}<span>${label}</span></a>`;
@@ -110,6 +110,8 @@ export function publicPage(ctx, { title, name, description, current, body, js = 
   const live = queue.running && html`<i class="live-dot" aria-hidden="true"></i>`;
   const note = demoNote(ctx);
   const text = (key) => (key === 'home' ? t.nav.home : t.nav[key]);
+  // The door for patients, staff and doctors. Whoever has signed in goes straight to their own pages.
+  const [doorTo, doorName] = ctx.who ? ['/staff/today', t.signIn.area] : ctx.account ? ['/me', t.nav.mine] : ['/sign-in', t.signIn.title];
   const known = foundLines(ctx, iconLink(false));
   return shell({
     lang,
@@ -138,6 +140,7 @@ ${note && html`<p class="demo caption-5">${note}</p>`}
     ${links.map(([key, href]) => html`<a class="menu-${key}" href="${href}" ${mark(current === key)}>${text(key)}${key === 'queue' && live}</a>`)}
   </nav>
   ${languageLinks(ctx)}
+  <a class="bar-in title-4" href="/${lang}${doorTo}" title="${doorName}" ${mark(current === 'signIn')}>${icon(ctx.who || ctx.account ? 'userOn' : 'user')}<span>${doorName}</span></a>
   ${online ? html`<a class="btn btn-go btn-main button-sm bar-book" href="/${lang}/book" ${mark(current === 'book')}><span>${t.book.button}</span>${go()}</a>` : bookButton(ctx, { look: 'btn-main bar-book', size: 'button-sm' })}
 </header>
 <main id="main" tabindex="-1">${body}</main>
@@ -155,7 +158,7 @@ ${note && html`<p class="demo caption-5">${note}</p>`}
         <li><a href="/${lang}/#find">${t.nav.visit}</a></li>
         <li><a href="/${lang}/privacy" ${mark(current === 'privacy')}>${t.privacy.title}</a></li>
         <li><a href="/${lang}/terms" ${mark(current === 'terms')}>${t.terms.title}</a></li>
-        <li><a href="/${lang}/staff">${t.staffLink}</a></li></ul></div>
+        <li><a href="/${lang}${doorTo}" ${mark(current === 'signIn')}>${doorName}</a></li></ul></div>
       <div class="foot-where"><h3 class="caption-1 quiet">${clinic.fullName[lang]}</h3>
         <address class="body-6">${clinic.address.lines[lang].filter(Boolean).map((line) => html`<span class="line">${line}</span>`)}</address>
         ${instagramLink(ctx, 'title-4')}</div>

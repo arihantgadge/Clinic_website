@@ -114,8 +114,65 @@ export const VISIT_TEXT = {
       'We will give your time to another patient.',
     ],
     cancelYes: ['हो, रद्द करा', 'हाँ, रद्द करें', 'Yes, cancel it'],
-    calendar: ['कॅलेंडरमध्ये जोडा', 'कैलेंडर में जोड़ें', 'Add to calendar'],
+    // So that nobody forgets: their own calendar, WhatsApp, and an alert half an hour before.
+    calendar: {
+      title: ['कॅलेंडरमध्ये जोडा', 'कैलेंडर में जोड़ें', 'Add to calendar'],
+      ways: { google: ['गूगल', 'गूगल', 'Google'], apple: ['आयफोन', 'आईफ़ोन', 'iPhone'], outlook: ['आउटलुक', 'आउटलुक', 'Outlook'] },
+      body: [
+        'तुमचे कॅलेंडर तपशील भरून उघडते. तिथे “सेव्ह” दाबा.',
+        'आपका कैलेंडर सब जानकारी के साथ खुलता है। वहाँ “सेव” दबाएँ।',
+        'Your calendar opens with everything filled in. Press save there.',
+      ],
+      event: ['{clinic} मध्ये भेट', '{clinic} में विज़िट', 'Visit to {clinic}'],
+      way: ['रस्ता', 'रास्ता', 'Directions'],
+      whatsapp: ['माझ्या व्हॉट्सॲपवर पाठवा', 'मेरे व्हाट्सएप पर भेजें', 'Send it to my WhatsApp'],
+      sent: [
+        'तपशील तुमच्या व्हॉट्सॲपवर येतात. ३० मिनिटे आधी आठवणही येईल.',
+        'जानकारी आपके व्हाट्सएप पर आती है। 30 मिनट पहले याद भी दिलाएँगे।',
+        'The details come to your WhatsApp, and a reminder 30 minutes before.',
+      ],
+      alert: ['३० मिनिटे आधी आठवण द्या', '30 मिनट पहले याद दिलाएँ', 'Remind me 30 minutes before'],
+      note: {
+        off: ['या फोनवर सूचना येईल.', 'इस फ़ोन पर सूचना आएगी।', 'An alert comes on this phone.'],
+        on: ['फोन लॉक असला तरी सूचना येईल.', 'फ़ोन लॉक हो तब भी सूचना आएगी।', 'It comes even when the phone is locked.'],
+        refused: ['या ब्राउझरमध्ये सूचना बंद आहेत.', 'इस ब्राउज़र में सूचना बंद है।', 'Alerts are switched off in this browser.'],
+      },
+      alertTitle: ['तुमची वेळ {time} ला आहे', 'आपका समय {time} बजे है', 'Your visit is at {time}'],
+    },
     whatsapp: ['क्लिनिकला व्हॉट्सॲप करा', 'क्लिनिक को व्हाट्सएप करें', 'WhatsApp the clinic'],
+    // A PIN of one's own, so that the visits open on any phone.
+    pin: {
+      title: ['तुमच्या भेटी कोणत्याही फोनवर', 'आपकी विज़िट किसी भी फ़ोन पर', 'Your visits on any phone'],
+      body: [
+        '६ अंकी पिन निवडा. नंतर {phone} आणि या पिनने साइन इन करा.',
+        '6 अंकों का पिन चुनें। बाद में {phone} और इस पिन से साइन इन करें।',
+        'Choose a PIN with 6 digits. Later you sign in with {phone} and this PIN.',
+      ],
+      known: [
+        'या क्रमांकाचा पिन आहे. तो टाका आणि ही भेट तुमच्या यादीत जोडा.',
+        'इस नंबर का पिन है। उसे डालें और यह विज़िट अपनी सूची में जोड़ें।',
+        'This number has a PIN already. Enter it to add this visit to your list.',
+      ],
+      label: ['तुमचा पिन', 'आपका पिन', 'Your PIN'],
+      choose: ['पिन जतन करा', 'पिन सेव करें', 'Save the PIN'],
+      enter: ['साइन इन करा', 'साइन इन करें', 'Sign in'],
+      done: ['तुम्ही साइन इन केले आहे', 'आप साइन इन हैं', 'You are signed in'],
+      doneBody: [
+        'दुसऱ्या फोनवर {phone} आणि तुमच्या पिनने साइन इन करा.',
+        'दूसरे फ़ोन पर {phone} और अपने पिन से साइन इन करें।',
+        'On another phone, sign in with {phone} and your PIN.',
+      ],
+      errors: {
+        pin: ['पिनमध्ये ६ अंक हवेत.', 'पिन में 6 अंक चाहिए।', 'The PIN needs 6 digits.'],
+        simple: ['हा पिन सहज ओळखता येतो. दुसरा निवडा.', 'यह पिन आसानी से पहचाना जाता है। दूसरा चुनें।', 'That PIN is easy to guess. Choose another.'],
+        taken: [
+          'हा पिन बरोबर नाही. विसरला असाल तर क्लिनिकला सांगा, ते तो काढून टाकतील.',
+          'यह पिन सही नहीं है। भूल गए हों तो क्लिनिक को बताएँ, वे उसे हटा देंगे।',
+          'That PIN is not right. If you forgot it, tell the clinic and they will remove it.',
+        ],
+        wait: ['चुकीचा पिन अनेक वेळा टाकला. एका तासाने प्रयत्न करा.', 'कई बार गलत पिन डाला गया। एक घंटे बाद कोशिश करें।', 'Too many wrong tries. Try again in an hour.'],
+      },
+    },
     earlier: {
       title: ['याआधी यायचे आहे?', 'इससे पहले आना है?', 'Want to come earlier?'],
       body: [
@@ -242,6 +299,8 @@ export const VISIT_TEXT = {
     scan: ['तुमचा टोकन फोनवर पहा', 'अपना टोकन फ़ोन पर देखें', 'Follow your token on your phone'],
     sound: ['आवाज सुरू करा', 'आवाज़ चालू करें', 'Turn sound on'],
     soundOn: ['आवाज सुरू आहे', 'आवाज़ चालू है', 'Sound is on'],
+    // What is typed on the phone of the home page.
+    show: { name: ['अनया जोशी', 'अनया जोशी', 'Anaya Joshi'], phone: ['98••• ••210', '98••• ••210', '98••• ••210'] },
     how: {
       title: ['प्रतीक्षा कक्षात बसून राहायची गरज नाही', 'प्रतीक्षा कक्ष में बैठे रहने की ज़रूरत नहीं', 'No need to sit in the waiting room'],
       steps: {
@@ -270,6 +329,9 @@ export const VISIT_TEXT = {
       'To see a visit, open the link in your WhatsApp message.',
     ],
     forget: ['या फोनवरून काढा', 'इस फ़ोन से हटाएँ', 'Remove from this phone'],
+    signedIn: ['{phone} ने साइन इन केले आहे', '{phone} से साइन इन हैं', 'Signed in with {phone}'],
+    signIn: ['दुसऱ्या फोनवर ठरवली होती?', 'दूसरे फ़ोन पर तय की थी?', 'Booked on another phone?'],
+    signInBody: ['मोबाइल क्रमांक आणि पिनने साइन इन करा.', 'मोबाइल नंबर और पिन से साइन इन करें।', 'Sign in with your mobile number and PIN.'],
     install: ['फोनवर ॲप म्हणून ठेवा', 'फ़ोन पर ऐप की तरह रखें', 'Keep it on your phone as an app'],
     installBody: ['एका टॅपमध्ये भेटी आणि रांग.', 'एक टैप में विज़िट और कतार।', 'Your visits and the queue, one tap away.'],
     installHow: [

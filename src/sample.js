@@ -1,14 +1,22 @@
-// A made up clinic for showing the product: sample rates, patients, a running queue, ratings and bills.
-// It starts fresh every morning, so anybody can press every button. No name or number in it belongs to a real person:
-// the phone numbers start with 00000, which no phone in India does.
+// Made up patients, for showing the product. It starts fresh every morning, so anybody can press every button.
+// No name or number in it belongs to a real person: the phone numbers start with 00000, which no phone in India does.
+// "sample" in clinic.json says how much is made up:
+//   true      everything: visits, the queue, rates, ratings, bills and complaints. The sample clinic.
+//   "visits"  only the visits and the queue, so that a real clinic can see its own website at work. Nothing else is
+//             invented about it, and what somebody books with a real number stays. Its Settings switch this off.
 import { answer } from './assistant.js';
 import * as bills from './bills.js';
 import * as complaints from './complaints.js';
 import { addDays, dayKey, instantOf, minuteOfDay, sessionsOn, weekday } from './format.js';
+import { isSample } from './messages.js';
+import { loadAlerts } from './push.js';
 import { act, addToken, publicState, running } from './queue.js';
-import { fromCatalogue } from './rates.js';
+import { fromCatalogue, loadRates } from './rates.js';
 import { minutesFor, rulesOf } from './slots.js';
 import { createMemory } from './store.js';
+import { loadVisits } from './visits.js';
+
+export const allMadeUp = (clinic) => clinic.sample === true;
 
 const PAST_DAYS = 60;
 const QUEUE_DAYS = 6;
@@ -92,7 +100,15 @@ export function billDay(store, clinic, day, from, to) {
   return made;
 }
 
-export function makeSample(clinic, now) {
+// What the made up patients come for: only what the clinic has on its list.
+export function wantedAt(items) {
+  const ids = items.map(({ id }) => id);
+  const wanted = WANTED.filter((id) => ids.includes(id));
+  return wanted.length ? wanted : ids;
+}
+
+// items: the clinic's own list of treatments, when only the visits are made up.
+export function makeSample(clinic, now, items = null) {
   const today = dayKey(now);
   const store = createMemory();
   const roll = dice(Number(today.replaceAll('-', '')));
@@ -100,7 +116,8 @@ export function makeSample(clinic, now) {
   const { step } = rulesOf(clinic);
   let count = 0;
 
-  store.write('rates', {
+  const wanted = items ? wantedAt(items) : WANTED;
+  if (!items) store.write('rates', {
     versions: [
       { id: 1, at: iso(addDays(today, -PAST_DAYS - 30), 600), items: itemsFrom({ ...RATES, ...EARLIER }) },
       { id: 2, at: iso(addDays(today, -MOVED_ON), 615), items: itemsFrom(RATES) },
@@ -126,14 +143,16 @@ export function makeSample(clinic, now) {
   }
 
   const by = () => roll.one(['site', 'site', 'chat', 'staff', 'staff']);
+  // At a real clinic most people want to come first thing in the morning or after work.
+  const crowd = (time, from) => (!items ? 1 : (time >= 18 * 60 && time < 19.5 * 60) || (time === from && time < 780) ? 1.6 : 0.65);
   // Appointments of one day for every dentist. full: how much of the day is taken, from 0 to 1.
   function bookDay(day, full) {
     const made = [];
     for (const doctor of clinic.doctors.filter(({ off = [] }) => !off.includes(weekday(day)))) {
       for (const [from, to] of sessionsOn(clinic.hours, day)) {
         for (let time = from; time < to; time += step) {
-          if (!roll.chance(full)) continue;
-          let treatment = roll.one(WANTED);
+          if (!roll.chance(full * crowd(time, from))) continue;
+          let treatment = roll.one(wanted);
           let minutes = minutesFor(clinic, treatment);
           if (time + minutes > to) [treatment, minutes] = ['consultation', step];
           const madeOn = day > today ? addDays(today, -roll.whole(0, 11)) : addDays(day, -roll.whole(1, 9));
@@ -151,7 +170,9 @@ export function makeSample(clinic, now) {
     return made.sort((a, b) => a.time - b.time);
   }
 
+  // Nobody has rated a real clinic here, so nothing is made up about that.
   function rating(entry, at) {
+    if (items) return;
     const stars = roll.one([5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 5, 5, 3, 5, 4, 5, 5, roll.chance(0.4) ? 2 : 5]);
     entry.events.push({ type: 'rated', at, stars, words: roll.one(SAID[stars]) });
   }
@@ -186,7 +207,7 @@ export function makeSample(clinic, now) {
         if (kind === 'home') {
           const travel = roll.whole(1, 7) * 5;
           calledAt.set(token, null);
-          visits.push({ entry: put({ type: 'token', at: at.toISOString(), token, queue: queue.id, travel }, roll.one([null, 'consultation', 'filling', 'removal']), roll.one(['site', 'site', 'chat'])), token, home: true });
+          visits.push({ entry: put({ type: 'token', at: at.toISOString(), token, queue: queue.id, travel }, roll.one([null, ...['consultation', 'filling', 'removal'].filter((id) => wanted.includes(id))]), roll.one(['site', 'site', 'chat'])), token, home: true });
         }
       }
       if (minute < nextCall || !running(store, at)) continue;
@@ -227,7 +248,8 @@ export function makeSample(clinic, now) {
 
   const minute = minuteOfDay(now);
   const hours = sessionsOn(clinic.hours, today);
-  const visits = hours.length ? bookDay(today, 0.42) : [];
+  // A clinic with short hours has few times, so more of them are taken: then the card of the day shows every kind.
+  const visits = hours.length ? bookDay(today, items ? 0.56 : 0.42) : [];
   if (hours.length && minute >= hours[0][0]) {
     const { close } = runDay(today, visits, minute);
     if (minute >= close) act(store, { action: 'end' }, now);
@@ -242,7 +264,8 @@ export function makeSample(clinic, now) {
   const soon = store.list('visits-').slice(-2).flatMap((name) => store.read(name).visits).filter(({ events }) => events[0].type === 'made' && events[0].day > addDays(today, 1));
   for (const entry of soon.slice(-2)) entry.events = [{ ...entry.events[0], at: new Date(now.getTime() - 9 * 60_000).toISOString() }];
   for (const entry of soon.slice(4, 6)) entry.events.push({ type: 'wait', at: new Date(now.getTime() - 3 * 3_600_000).toISOString(), until: null, part: 'any' });
-  put({ type: 'wait', at: new Date(now.getTime() - 5 * 3_600_000).toISOString(), until: null, part: 'evening' }, 'rootcanal', 'site');
+  put({ type: 'wait', at: new Date(now.getTime() - 5 * 3_600_000).toISOString(), until: null, part: 'evening' }, items ? wanted.at(-1) : 'rootcanal', 'site');
+  if (items) return store.files;
 
   /* Bills and complaints for the staff screens */
 
@@ -265,10 +288,43 @@ export function makeSample(clinic, now) {
   return store.files;
 }
 
+/* Only the visits are made up */
+
+// What real people have booked. The queue they stood in is gone the next day, so no number of a later one is theirs.
+const realOnly = ({ visits }) => visits.filter(({ phone }) => !isSample(phone))
+  .map((entry) => ({ ...entry, events: entry.events.map((event) => (event.type === 'token' ? { ...event, queue: 0 } : event)) }));
+// A phone that wants to ring before a visit still does. Whoever waited for a token of the old queue is done.
+const keepReminders = (store) => store.write('alerts', { alerts: loadAlerts(store).filter(({ visit }) => visit) });
+
+function freshenVisits(store, clinic, now) {
+  const files = makeSample(clinic, now, loadRates(store).at(-1).items);
+  const taken = loadVisits(store).filter((visit) => visit.holds && !isSample(visit.phone));
+  const free = ({ events: [first] }) => first.type !== 'made' || !taken.some((visit) => visit.day === first.day && visit.doctor === first.doctor
+    && visit.time < first.time + first.minutes && visit.time + visit.minutes > first.time);
+  for (const name of new Set([...store.list('visits-'), ...Object.keys(files).filter((file) => file.startsWith('visits-'))])) {
+    store.write(name, { visits: [...(files[name]?.visits ?? []).filter(free), ...realOnly(store.read(name, { visits: [] }))] });
+  }
+  for (const name of new Set([...store.list('queue-'), ...Object.keys(files).filter((file) => file.startsWith('queue-'))])) store.write(name, files[name] ?? { queues: [] });
+  keepReminders(store);
+  store.write('sample', { day: dayKey(now), minute: minuteOfDay(now) });
+  return true;
+}
+
+// The clinic begins for real: every made up patient goes, and so does the queue they stood in.
+export function clearSample(store) {
+  if (!store.read('sample', { day: null }).day) return false;
+  for (const name of store.list('visits-')) store.write(name, { visits: realOnly(store.read(name)) });
+  for (const name of store.list('queue-')) store.write(name, { queues: [] });
+  keepReminders(store);
+  store.write('sample', { day: null });
+  return true;
+}
+
 // Fills the sample clinic again when a new day starts.
 export function freshen(store, clinic, now) {
   const today = dayKey(now);
   if (store.read('sample', { day: null }).day === today) return false;
+  if (!allMadeUp(clinic)) return freshenVisits(store, clinic, now);
   const files = makeSample(clinic, now);
   for (const old of [...store.list('visits-'), ...store.list('queue-')]) if (!files[old]) store.write(old, old.startsWith('visits-') ? { visits: [] } : { queues: [] });
   for (const [name, value] of Object.entries(files)) store.write(name, value);

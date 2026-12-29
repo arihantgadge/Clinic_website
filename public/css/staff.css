@@ -1,5 +1,5 @@
 /* Staff screens. On a laptop the menu stands on the left, on a phone at the bottom. */
-.at-door body, body.staff { background: #e4eaeb; }
+body.staff { background: #e4eaeb; }
 @media (max-width: 899px) { body.staff { background: none; } }
 
 /* ---------- The frame ---------- */
@@ -18,6 +18,18 @@
 .head-row .head { flex: 1 1 16rem; padding: 0; }
 .head-row .actions { gap: var(--s-75); }
 .rows + .rows { margin-top: var(--s-200); }
+.who-here { display: flex; align-items: center; gap: var(--s-75); margin-bottom: var(--s-200); }
+.who-here .picture { width: 3rem; height: 3rem; border-radius: var(--r-full); background: var(--mint-soft); }
+
+/* The logins. */
+.person-list { display: grid; }
+.person { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); align-items: center; gap: var(--s-75) var(--s-200); padding-block: var(--s-100); }
+.person + .person { border-top: 1px solid var(--line); }
+.person .picture { width: 3.25rem; height: 3.25rem; border-radius: var(--r-full); background: var(--mint-soft); }
+.person-do { display: flex; align-items: center; gap: var(--s-75); grid-column: 2; }
+.new-pin { display: grid; justify-items: center; gap: var(--s-75); padding: var(--s-400) var(--s-300); box-shadow: 0 0 0 2px var(--teal), var(--shade); text-align: center; }
+.new-pin .btn { min-width: 9rem; margin-top: var(--s-100); }
+.pin-large { color: var(--teal-deep); font-size: clamp(2.25rem, 10vw, 3.5rem); line-height: 1.2; font-weight: 500; letter-spacing: 0.06em; }
 .aside { display: grid; gap: var(--s-200); align-content: start; justify-items: start; padding: var(--s-300); }
 .empty { display: grid; justify-items: center; gap: var(--s-75); padding: var(--s-600) var(--s-300); text-align: center; }
 .empty .quick-icon { width: 3.5rem; height: 3.5rem; margin-bottom: var(--s-75); }
@@ -65,12 +77,6 @@
 .save .btn { background: #fff; color: var(--ink); box-shadow: none; }
 .save .btn:hover { background: var(--mint); }
 .save .btn:disabled { background: rgb(255 255 255 / 0.16); color: #d5e4e6; }
-
-/* ---------- Signing in ---------- */
-.sign-in { display: grid; gap: var(--s-200); max-width: 25rem; margin: var(--s-300) auto 0; padding: var(--s-300) var(--s-400) var(--s-400); }
-.sign-in img { justify-self: center; width: 11rem; height: auto; margin-block: calc(-1 * var(--s-75)); }
-.sign-in h1 { text-align: center; }
-.sign-in .input { letter-spacing: 0.3em; text-align: center; }
 
 /* ---------- The day ---------- */
 .day { display: grid; gap: var(--s-200); }
@@ -223,6 +229,9 @@ a.notice { text-decoration: none; }
 .holiday-list .chip:hover { background: var(--bad-soft); color: var(--bad); }
 .holiday-list .icon { width: 1rem; height: 1rem; }
 .doctor-list { display: grid; gap: var(--s-200); }
+.quote-list { display: grid; gap: var(--s-200); }
+.quote-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s-75) var(--s-100); padding: var(--s-200); border-radius: var(--r-3xl); background: var(--soft); }
+.quote-edit > :nth-child(2) { grid-row: 2; }
 .doctor-edit { display: grid; gap: var(--s-200); padding: var(--s-200); background: var(--soft); box-shadow: none; }
 .doctor-photo { display: grid; align-content: start; justify-items: center; gap: var(--s-100); }
 .doctor-photo .face { width: 9rem; height: 10.5rem; }
@@ -302,6 +311,10 @@ section.card:has(> .plain-rates), section.card:has(> .title-3:only-child), .vers
 .line-list[data-waiting] .line-row:first-child .line-token { background: var(--teal); color: #fff; }
 .is-visit .line-token { background: var(--mint); color: var(--teal-deep); }
 .is-home .line-token { background: var(--wait-soft); color: var(--wait); }
+.line-row.is-coming { grid-template-columns: minmax(0, 1fr) auto; }
+.is-coming + .is-coming { border-top: 1px solid var(--line); border-radius: 0; }
+.is-late { color: var(--wait); }
+.line-card > .text-link { margin: 0; padding: var(--s-100) var(--s-75) var(--s-75); }
 .line-who { min-width: 0; }
 .line-who > .title-3 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .given, .nudge { display: grid; justify-items: start; gap: var(--s-100); padding: var(--s-300); }
@@ -352,7 +365,7 @@ section.card:has(> .plain-rates), section.card:has(> .title-3:only-child), .vers
 @media (min-width: 900px) {
   .desk-frame { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: var(--s-400); align-items: start; padding: var(--s-100) var(--s-400) var(--s-100) var(--s-100); }
   .side { position: sticky; top: var(--s-100); flex-direction: column; align-items: stretch; gap: var(--s-200); height: calc(100svh - 2 * var(--s-100)); padding: var(--s-200); border-radius: 1.75rem; background: #fff; overflow-y: auto; scrollbar-width: none; }
-  body:not(.at-door) .demo + .desk-frame .side { height: calc(100svh - 2 * var(--s-100) - 1.5rem); }
+  .demo + .desk-frame .side { height: calc(100svh - 2 * var(--s-100) - 1.5rem); }
   .side .brand { margin: 0; padding: var(--s-75) var(--s-75) var(--s-100); }
   .side .brand-name > .title-3 { white-space: normal; }
   .side-nav { display: grid; gap: var(--s-25); margin-bottom: auto; }
@@ -363,13 +376,12 @@ section.card:has(> .plain-rates), section.card:has(> .title-3:only-child), .vers
   .side-nav .live-dot { margin-right: 0.375rem; }
   .side-nav [aria-current] .live-dot { background: #9ff0cf; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.2); }
   .side-foot { display: grid; gap: var(--s-25); }
+  .side-foot .who-here { margin: 0; padding: var(--s-75) var(--s-75) var(--s-100); }
+  .person { grid-template-columns: 3.25rem minmax(0, 1fr) auto; }
+  .person-do { grid-column: auto; }
   .side .langs { background: var(--soft); box-shadow: none; }
   .side .langs a { flex: 1; }
   .desk-wrap { width: min(76rem, 100%); margin-inline: auto; padding-block: var(--s-300) var(--s-700); }
-  .at-door .desk-frame { display: block; padding: 0; }
-  .at-door .side { position: static; flex-direction: row; align-items: center; height: auto; background: none; padding: var(--s-200) var(--s-400); }
-  .at-door .side .brand { margin-inline-end: auto; padding: 0; }
-  .at-door .side .langs a { flex: none; }
   .subtabs { background: #fff; }
   .toast { bottom: var(--s-300); left: calc(15.5rem + var(--s-500)); }
   .save { bottom: var(--s-200); }

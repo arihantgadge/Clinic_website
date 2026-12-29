@@ -1,7 +1,7 @@
 // Start the clinic websites.
 //   node server.js                 this computer only
 //   node server.js --wifi          phones on the same Wi-Fi can open the main clinic too
-//   node server.js --clinic smile  which clinic is the main one (otherwise the sample clinic)
+//   node server.js --clinic smile  which clinic is the main one (otherwise the one with "main": true, or the sample clinic)
 //   node server.js --online        on a host such as Railway, which starts it with "npm start": open to everybody
 import http from 'node:http';
 import os from 'node:os';
@@ -25,15 +25,24 @@ function wifiAddress() {
     .sort((a, b) => home(a.address) - home(b.address))[0]?.address ?? null;
 }
 
-// On a host nobody can open the file with the PIN, so it is given to the host as a variable.
-const pin = process.env.STAFF_PIN?.trim() || null;
-if (pin && !/^\d{6,}$/.test(pin)) {
-  console.error('STAFF_PIN has to be 6 digits or more, and nothing but digits.');
+// On a host nobody can open the file with the PINs, so they are given to the host as variables.
+const pins = { doctor: process.env.DOCTOR_PIN?.trim() || null, staff: process.env.STAFF_PIN?.trim() || null };
+for (const [role, pin] of Object.entries(pins)) {
+  if (!pin || /^\d{6,}$/.test(pin)) continue;
+  console.error(`${role.toUpperCase()}_PIN has to be 6 digits or more, and nothing but digits.`);
+  process.exit(1);
+}
+if (pins.doctor && pins.doctor === pins.staff) {
+  console.error('DOCTOR_PIN and STAFF_PIN must not be the same: a doctor sees more than the staff.');
   process.exit(1);
 }
 
+// The keys of the main clinic's own WhatsApp number, when they are not in its whatsapp.json. docs/whatsapp.md says where they come from.
+const { WHATSAPP_TOKEN: token, WHATSAPP_PHONE_ID: phoneId, WHATSAPP_SECRET: secret, WHATSAPP_VERIFY: verify, WHATSAPP_AUTOMATIC } = process.env;
+const whatsappKeys = token && phoneId && secret && verify ? { token, phoneId, secret, verify, automatic: WHATSAPP_AUTOMATIC === 'yes' } : null;
+
 const lanAddress = wifi ? wifiAddress() : null;
-const site = createSite({ clinicsDir, main, lanAddress, online, pin });
+const site = createSite({ clinicsDir, main, lanAddress, online, pins, whatsappKeys });
 if (main && !site.slugs().includes(main)) {
   console.error(`There is no clinic called "${main}". Clinics: ${site.slugs().join(', ')}`);
   process.exit(1);
@@ -52,7 +61,8 @@ server.on('error', (error) => {
 server.listen(port, wifi || online ? '0.0.0.0' : '127.0.0.1', () => {
   if (online) {
     console.log(`The website of "${site.first()}" is open on port ${server.address().port}.`);
-    if (!pin) console.log('Nobody can open the staff area yet. Give the host a variable STAFF_PIN with 6 digits or more.');
+    if (!pins.doctor) console.log('No doctor can sign in yet. Give the host a variable DOCTOR_PIN with 6 digits or more.');
+    if (!pins.staff) console.log('The staff cannot sign in yet. Give the host a variable STAFF_PIN with 6 digits or more.');
     return;
   }
   console.log(`\n  Main clinic (${site.first()})   http://localhost:${port}`);
@@ -60,7 +70,7 @@ server.listen(port, wifi || online ? '0.0.0.0' : '127.0.0.1', () => {
   if (lanAddress) console.log(`  On a phone   http://${lanAddress}:${port}   (same Wi-Fi, main clinic)`);
   else if (wifi) console.log('  No Wi-Fi address found. Connect to Wi-Fi or a hotspot, then start again.');
   else console.log('  To open it on phones, start it with:  node server.js --wifi');
-  console.log(`  Staff screens are at /en/staff. Each clinic's PIN is in clinics/<name>/staff.json\n`);
+  console.log(`  Doctors, staff and patients sign in at /en/sign-in. Each clinic's first PINs are in clinics/<name>/staff.json\n`);
 });
 
 const beat = setInterval(() => site.tick().catch((error) => console.error(error)), 30_000);

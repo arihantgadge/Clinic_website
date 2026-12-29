@@ -2,12 +2,17 @@ node_modules/
 *.tmp
 .claude/
 
-# Only the sample clinic goes to GitHub, and only its own details. Everything else in "clinics" stays on this computer:
-# real clinics, patients, bills, PINs and keys.
+# Two clinics go to GitHub, and only what everybody may read about them: the sample clinic, and the one on the live website.
+# Everything else in "clinics" stays on this computer: other clinics, visits, patients, bills, PINs and keys.
 clinics/*
 !clinics/demo/
 clinics/demo/*
 !clinics/demo/clinic.json
+!clinics/doshi/
+clinics/doshi/*
+!clinics/doshi/clinic.json
+!clinics/doshi/map.json
+!clinics/doshi/rates.json
 
 # Notes for the visit to a clinic.
 docs/visit-sheet.*

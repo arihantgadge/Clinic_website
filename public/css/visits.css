@@ -94,6 +94,11 @@
 .offer-card, .side-card, .rate-card { display: grid; justify-items: start; gap: var(--s-100); padding: var(--s-300); background: rgb(255 255 255 / 0.9); }
 .offer-card { box-shadow: 0 0 0 2px var(--teal), var(--shade); }
 .offer-card .actions { padding-top: var(--s-75); }
+.keep-ways { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-75); width: 100%; }
+.keep-ways .btn { padding-inline: var(--s-200); }
+.keep-card > :is(.btn, .alert-row) { width: 100%; margin-top: var(--s-75); }
+.keep-sent { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-100); }
+.keep-sent .icon { color: var(--teal); }
 
 .ask { padding: var(--s-100) var(--s-200); }
 .ask > :not(summary) { margin-top: var(--s-100); }
@@ -163,6 +168,26 @@
 .install { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-200); padding: var(--s-200); }
 .mine > .text-link { justify-self: center; }
 
+/* ---------- Signing in ---------- */
+.door { display: grid; gap: var(--s-200); padding-block: var(--s-200) var(--s-400); }
+.who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-75); padding-top: 3.25rem; }
+.who a { position: relative; display: grid; align-content: start; justify-items: center; padding: 3.5rem var(--s-50) var(--s-200); border-radius: var(--r-3xl); background: #fff; box-shadow: var(--shade); text-align: center; text-decoration: none; transition: background-color 300ms var(--ease), color 300ms var(--ease); }
+.who a::after { content: ""; position: absolute; bottom: -0.375rem; left: calc(50% - 0.625rem); width: 1.25rem; height: 1.25rem; border-radius: 0.25rem; background: var(--teal); opacity: 0; transform: rotate(45deg); transition: opacity 300ms var(--ease); }
+.who .picture { position: absolute; top: -3.25rem; width: 6.5rem; height: 6.5rem; transition: transform 500ms var(--ease); }
+.who .caption-2 { display: none; color: var(--quiet); }
+.who a:hover .picture { transform: translateY(-0.25rem); }
+.who a[aria-current] { background: var(--teal); color: #fff; box-shadow: var(--lift); }
+.who a[aria-current]::after { opacity: 1; }
+.who a[aria-current] .caption-2 { color: var(--on-teal); }
+.who a[aria-current] .picture { transform: translateY(-0.375rem) scale(1.1); }
+.door-form { display: grid; gap: var(--s-200); padding: var(--s-300); }
+.door-form .btn-go > span:first-child { flex: 1; }
+.door-form .field-error { padding: 0; }
+.pin-field:not(:placeholder-shown) { letter-spacing: 0.25em; }
+.pin-form { display: grid; gap: var(--s-75); }
+@media (prefers-reduced-motion: no-preference) { .who a[aria-current] .picture { animation: hello 700ms var(--ease); } }
+@keyframes hello { 40% { transform: translateY(-1rem) scale(1.14) rotate(-4deg); } }
+
 /* ---------- The assistant ---------- */
 .chat-wrap { display: grid; justify-items: center; padding-bottom: var(--s-400); }
 .phone-chat { width: min(24rem, 100%); }
@@ -221,6 +246,15 @@
   .now-card .ring b { font-size: 6rem; }
   .now-facts { max-width: 34rem; }
   .now-facts > div { padding: var(--s-200); }
+  .door { width: min(58rem, 100% - 2 * var(--gutter)); gap: var(--s-300); padding-block: var(--s-500) var(--s-600); }
+  .who { gap: var(--s-200); padding-top: var(--s-300); }
+  .who a { grid-template-columns: 7rem minmax(0, 1fr); align-items: center; justify-items: start; gap: var(--s-75); min-height: 7.5rem; padding: var(--s-100) var(--s-100) var(--s-100) 0; text-align: start; background: var(--soft); box-shadow: none; }
+  .who .picture { position: static; width: 8.25rem; height: 8.25rem; margin: -2rem 0 -1rem -0.75rem; }
+  .who .caption-2 { display: block; }
+  .door-form { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: var(--s-200) var(--s-200); padding: var(--s-300) var(--s-400); }
+  .door-form:not([data-as="patient"]) { grid-template-columns: minmax(0, 1fr) auto; }
+  .door-form > p { grid-column: 1 / -1; }
+  .door-form .btn { min-width: 11rem; }
   .mine { grid-template-columns: minmax(0, 8fr) minmax(0, 4.5fr); align-items: start; gap: var(--s-300) var(--s-500); }
   .mine > * { grid-column: 1; }
   .mine > .mine-rows { grid-column: 2; grid-row: 1 / span 3; }

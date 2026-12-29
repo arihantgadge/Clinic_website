@@ -1,7 +1,7 @@
 // The sample clinic starts fresh every morning, so a visitor can press everything.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openSite, sampleClinic } from '../tools/trial-site.js';
+import { openSite, plainClinic, sampleClinic } from '../tools/trial-site.js';
 
 test('the sample clinic is busy, stays as visitors leave it, and is new again the next day', async () => {
   const site = await openSite({ clinic: sampleClinic() });
@@ -18,6 +18,22 @@ test('the sample clinic is busy, stays as visitors leave it, and is new again th
   await site.get('/en/');
   assert.ok(!names().includes('Visitor Trying'));
   assert.equal(site.read('sample').day, '2026-12-27');
+  site.close();
+});
+
+test('where only the visits are made up, a real visit and its reminder outlive the night', async () => {
+  const site = await openSite({ clinic: { ...plainClinic(), sample: 'visits' } });
+  await site.get('/en/');
+  const [, free] = /name="at" value="(\d+)"(?![^>]*disabled)/.exec(await site.page('/en/book?on=2026-12-28'));
+  const { headers } = await site.send('/en/book', { do: 'book', name: 'Asha Patil', phone: '9876543210', on: '2026-12-28', at: free });
+  const code = headers.get('location').split('/').at(-1).split('?')[0];
+  const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/test', keys: { p256dh: 'p', auth: 'a' } };
+  site.write('alerts', { alerts: [{ visit: code, lang: 'en', link: '/', subscription, told: 0 }, { queue: 3, token: 7, lang: 'en', link: '/', subscription, told: 0 }] });
+  site.time.now += 24 * 3_600_000;
+  await site.get('/en/');
+  assert.equal(site.read('sample').day, '2026-12-27');
+  assert.deepEqual(site.visits().filter(({ phone }) => phone === '9876543210').map((visit) => visit.code), [code]);
+  assert.deepEqual(site.read('alerts').alerts.map(({ visit }) => visit), [code], 'whoever waited for a token yesterday is done');
   site.close();
 });
 

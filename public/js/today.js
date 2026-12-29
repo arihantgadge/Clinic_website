@@ -20,12 +20,21 @@ async function act({ act: action, code, name }, button) {
   document.getElementById(`v-${code}`)?.focus({ preventScroll: true });
 }
 
+// A patient has forgotten the PIN for their visits.
+async function forgetPin(button) {
+  const result = await post('patient', { code: button.dataset.pin });
+  if (!result.ok && result.status !== 409) return toast(result.status === 401 ? words.signedOut : words.failed, true);
+  await renew(...PARTS);
+  return toast(words.forgot);
+}
+
 document.addEventListener('click', (event) => {
   const open = document.querySelector('.drop[open]');
   if (open && !open.contains(event.target)) open.open = false;
-  const button = event.target.closest('[data-act], [data-sample]');
+  const button = event.target.closest('[data-act], [data-sample], [data-pin]');
   if (!button) return;
   if (button.matches('[data-sample]')) toast(words.sample);
+  else if (button.matches('[data-pin]')) forgetPin(button);
   else act(button.dataset, button);
 });
 document.addEventListener('keydown', (event) => {
