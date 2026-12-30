@@ -45,6 +45,8 @@ export function dayChoice(ctx, choice, linkTo) {
   const before = addDays(first, -1).slice(0, 7);
   const length = Number(addDays(`${next}-01`, -1).slice(8));
   const empty = WEEK.indexOf(weekday(first));
+  // A phone leaves out the weeks that are over.
+  const gone = (cell) => addDays(first, cell - empty + 6 - (cell % 7)) < today && raw('class="is-gone"');
   const arrow = (to, name, label, on) => (on
     ? html`<a class="round" href="${linkTo({ month: to })}" data-swap aria-label="${label}">${icon(name)}</a>`
     : html`<span class="round is-off" aria-hidden="true">${icon(name)}</span>`);
@@ -57,14 +59,14 @@ export function dayChoice(ctx, choice, linkTo) {
   </div>
   <ol class="month-names title-5 quiet" aria-hidden="true">${WEEK.map((name) => html`<li>${dayShort(name, lang)}</li>`)}</ol>
   <ol class="month-days title-3">
-    ${Array.from({ length: empty }, () => html`<li></li>`)}
+    ${Array.from({ length: empty }, (_, i) => html`<li ${gone(i)}></li>`)}
     ${Array.from({ length }, (_, i) => {
       const date = `${month}-${String(i + 1).padStart(2, '0')}`;
       const free = date < today || date > last ? 0 : freeTimes(clinic, visits, { day: date, minutes, doctor, now, moving }).length;
       const look = `${date === today ? 'is-today' : ''} ${free > 0 && free <= 4 ? 'is-few' : ''}`;
       return free
         ? html`<li><a class="${look}" href="${linkTo({ on: date })}" data-swap ${mark(date === day, 'date')} aria-label="${dayName(weekday(date), lang)} ${num(i + 1, lang)}, ${fill(t.book.free, { n: num(free, lang) })}">${num(i + 1, lang)}</a></li>`
-        : html`<li><span class="${look} is-full" ${mark(date === day, 'date')}>${num(i + 1, lang)}</span></li>`;
+        : html`<li ${gone(empty + i)}><span class="${look} is-full" ${mark(date === day, 'date')}>${num(i + 1, lang)}</span></li>`;
     })}
   </ol>
 </div>`;

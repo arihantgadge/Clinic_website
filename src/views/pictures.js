@@ -38,6 +38,3 @@ export const CARE = ['brush', 'under', 'hard', 'sticky', 'sore', 'loose', 'visit
 const CARE_FILE = { hard: 'food' };
 const careFile = (key) => `care-${CARE_FILE[key] ?? key}`;
 export const carePicture = (key, wide, film = false) => html`<span class="tip-picture" ${film && raw(`data-tip-film="${filmLink(careFile(key))}"`)}><img src="${pictureLink(careFile(key))}" srcset="${pictureLink(careFile(key))} 480w, ${pictureLink(careFile(key), false)} 960w" sizes="${wide}" width="960" height="600" alt="" loading="lazy" decoding="async"></span>`;
-
-// The teeth that move into line while the page scrolls.
-export const STRAIGHT = Array.from({ length: 24 }, (_, i) => `straight-${String(i).padStart(2, '0')}`);

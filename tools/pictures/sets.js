@@ -1,4 +1,4 @@
-// The large pictures: the first picture of the phone app, the teeth that move into line, and the icon. Each has a set of its own.
+// The large pictures: the first picture of the phone app and the icon. Each has a set of its own.
 // The pieces are in shader.js. Here the camera has a real lens, so what is near or far goes soft. The films at the top of the website are in top.js.
 export const PROPS = `
 #define MINT 21.
@@ -133,33 +133,7 @@ vec3 env(vec3 d){
 }
 `;
 
-// Eight front teeth with a gum. uStep goes from 0 to 1: the brackets come on, the teeth move into line, the brackets come off.
-const LINE_UP = `
-uniform float uStep;
-const float W=.60;
-const vec4 OFF[8]=vec4[8](vec4(.02,-.05,.16,.10),vec4(-.05,.10,-.20,-.16),vec4(.07,-.09,.17,.20),vec4(-.05,.045,-.11,-.12),vec4(.06,-.075,.13,.15),vec4(-.03,.12,-.19,-.20),vec4(-.07,-.06,.21,.13),vec4(.03,.05,-.12,-.10));
-const vec3 SIZE[8]=vec3[8](vec3(.262,.46,.24),vec3(.277,.54,.25),vec3(.252,.50,.22),vec3(.306,.57,.23),vec3(.306,.57,.23),vec3(.252,.50,.22),vec3(.277,.54,.25),vec3(.262,.46,.24));
-const float AT[8]=float[8](-1.885,-1.36,-.845,-.30,.30,.845,1.36,1.885);
-// The gum has equal arches. This stretches it, so that every arch stands over its own tooth.
-float even(float x){ float a=abs(x); float u=a<.60?a:a<1.09?.60+(a-.60)*.6/.49:a<1.63?1.2+(a-1.09)*.6/.54:1.8+(a-1.63)*.6/.51; return sign(x)*u; }
-float moved(){ return 1.-smoothstep(.22,.80,uStep); }
-float worn(int i){ float on=smoothstep(0.,.055,uStep-.02-float(i)*.018); return on*(1.-smoothstep(0.,.05,uStep-.86-float(7-i)*.010)); }
-vec3 middle(int i){ float x=AT[i]; float k=moved(); return vec3(x+OFF[i].x*k,.06-SIZE[i].y*.92+OFF[i].y*.72*k,-.085*x*x+OFF[i].w*.50*k); }
-vec3 into(vec3 p,int i){ float x=AT[i],k=moved(); p-=middle(i); p.xy*=rot(OFF[i].z*k); p.xz*=rot(-.14*x+OFF[i].w*1.5*k); return p; }
-vec3 hook(int i){ return middle(i)+vec3(0.,-.05,.235+SIZE[i].z*.35); }
-vec2 map(vec3 p){
-  int at=int(clamp(floor(even(p.x)/W+4.),0.,7.)); vec2 r=vec2(1e3,0.);
-  for(int j=uZero;j<3;j++){ int i=at+j-1; if(i<0||i>7) continue; vec3 q=into(p,i); r=U(r,vec2(front(q,SIZE[i]),ENAMEL));
-    float k=worn(i); if(k>.02) r=U(r,bracket(q-vec3(0.,-.05,SIZE[i].z*.93),.80*k,STEEL,GOLD));
-    if(i<7&&worn(i)>.6&&worn(i+1)>.6) r=U(r,vec2(cap(p,hook(i),hook(i+1),.026),CHROME)); }
-  for(int e=uZero;e<2;e++){ int i=e*7; if(worn(i)>.6) r=U(r,vec2(cap(p,hook(i),hook(i)+vec3(e==0?-.30:.30,0.,-.07),.026),CHROME)); }
-  vec3 g=p; g.z+=.085*p.x*p.x; g.x=even(p.x)+W*.5; r=U(r,vec2(gumRow(g-vec3(0.,.02,-.04),W,3.10,-.13,.62,.335)*.86,GUM));
-  float s=smoothstep(.95,1.,uStep); if(s>.01){ float k=star4(p-vec3(1.18,-.30,.55),.26*s); k=min(k,star4(p-vec3(1.52,-.02,.50),.13*s)); k=min(k,star4(p-vec3(-1.42,-.86,.50),.17*s)); r=U(r,vec2(k,STAR)); }
-  return r;
-}`;
-
 export const SETS = {
-  straight: { width: 1500, height: 675, passes: 56, frames: 24, out: [[1200, 540, 0.78], [720, 324, 0.76]], room: NO_ROOM, map: LINE_UP, steps: 300, from: [0.5, 0.05, 11], to: [0, -0.24, 0], lens: 0.0915, focus: 10.6, open: 0.01 },
   icon: {
     width: 1024, height: 1024, passes: 90, type: 'image/png', out: [[512, 512, 1], [192, 192, 1]], from: [0, 0.35, 9], to: [0, -0.10, 0], lens: 0.172, focus: 8.7, open: 0.01,
     room: NO_ROOM.replace('return vec4(0.);', 'float g=exp(-dot(at-vec2(.36,.66),at-vec2(.36,.66))*2.6); return vec4(mix(vec3(.004,.150,.150),vec3(.035,.50,.47),g),1.);'),

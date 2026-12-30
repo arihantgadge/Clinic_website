@@ -147,12 +147,12 @@ test('every tab at the top of the home page has its film and its two pictures', 
   for (const [name, { film }] of Object.entries(TOP)) assert.match(script, new RegExp(`${name.slice(4)}: ${film.still}\\b`), name);
 });
 
-test('on a laptop the home page is shorter: the day, the treatments, the queue. A phone shows two parts more', async () => {
+test('the home page is short: the day, the treatments, the queue. A phone has quick actions and the live queue as well', async () => {
   const home = await sample.page('/en/');
   const parts = [...home.slice(home.indexOf('<ul class="strip')).matchAll(/<section class="([^"]*)"/g)].map(([, names]) => names.split(' '));
   const names = (list) => list.map(([name]) => name);
   assert.deepEqual(names(parts.filter((part) => !part.includes('phone-only'))), ['dentists', 'wire-part', 'follow-part', 'part', 'part', 'part']);
-  assert.deepEqual(names(parts.filter((part) => part.includes('phone-only'))), ['quick', 'phone-only', 'promise', 'scene']);
+  assert.deepEqual(names(parts.filter((part) => part.includes('phone-only'))), ['quick', 'phone-only']);
   // The rating on Google and Instagram come right after the dentists, where a clinic has them.
   const known = await openSite({ clinic: { ...plainClinic(), instagram: 'smile.dental', reviews: { show: true, stars: 4.9, count: 12, at: '2026-12-26' } } });
   const more = await known.page('/en/');
@@ -175,6 +175,27 @@ test('a phone shows the headline in two lines, a laptop a few words of it', asyn
   } finally {
     site.close();
   }
+});
+
+test('a phone says the same hours once, a laptop says them for each day', async () => {
+  const hours = { confirmed: true, sessions: [['10:00', '13:00']], closed: [0], holidays: ['2026-12-30'] };
+  const site = await openSite({ clinic: { ...plainClinic(), hours } }); // A Saturday. The holiday is the Wednesday after it.
+  try {
+    const [week] = /<div class="card week"[\s\S]*?<\/div>/.exec(await site.page('/en/'));
+    const [days, runs] = week.split('<ul class="phone-only">').map((list) => [...list.matchAll(/<li ([^>]*)><span>([^<]*)<\/span>/g)].map(([, about, day]) => `${day}${about.includes('aria-current') ? ' (today)' : ''}`));
+    assert.deepEqual(days, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday (today)', 'Sunday']);
+    assert.deepEqual(runs, ['Monday, Tuesday', 'Wednesday', 'Thursday to Saturday (today)', 'Sunday']);
+    assert.equal((week.match(/Closed/g) ?? []).length, 4, 'the holiday and the Sunday, in both lists');
+  } finally {
+    site.close();
+  }
+});
+
+test('the calendar marks the weeks that are over, so that a phone can leave them out', async () => {
+  const gone = async (page) => [...(await plain.page(page)).matchAll(/<li class="is-gone">(?:<span[^>]*>(\d+)<\/span>)?<\/li>/g)].map(([, day]) => Number(day ?? 0));
+  // Today is Saturday the 26th, so the week of the 21st still counts. The month begins on a Tuesday, after one empty place.
+  assert.deepEqual(await gone('/en/book'), Array.from({ length: 21 }, (_, day) => day));
+  assert.deepEqual(await gone('/en/book?month=2027-01'), []);
 });
 
 test('a film can be asked for in parts', async () => {

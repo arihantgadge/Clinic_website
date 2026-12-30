@@ -1,7 +1,7 @@
 // The pages patients read: home, treatments, braces care and the short text pages. Booking and the queue are in visits.js.
 import { EVENING, handsAt, seatsOf, timeSays, timesOf } from '../../public/js/day.js';
 import {
-  addDays, dateText, dayKey, dayName, daysText, dayText, LANGS, minuteText, num, onDay, openStatus, rateText, sentenceCase, sessionsOn, sessionText, today, WEEK,
+  addDays, dateText, dayKey, daysText, dayText, LANGS, minuteText, num, onDay, openStatus, rateText, sentenceCase, sessionsOn, sessionText, today, WEEK,
 } from '../format.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
@@ -14,7 +14,7 @@ import { fill, text } from '../text.js';
 import { STEPS } from '../treatment-steps.js';
 import { TREATMENTS } from '../treatments.js';
 import { bookButton, bookLink, callButton, confirmChip, go, instagramLink, mark, publicPage, shell, tel, whatsappLink, widthOf } from './layout.js';
-import { carePicture, filmLink, largePicture, picture, pictureLink, pictureOf, STRAIGHT } from './pictures.js';
+import { carePicture, filmLink, largePicture, picture, pictureLink, pictureOf } from './pictures.js';
 
 export const titled = ({ clinic, lang }, title) => `${title}, ${clinic.name[lang]}`;
 export const openDays = (hours) => WEEK.filter((day) => !hours.closed.includes(day));
@@ -49,9 +49,6 @@ export const starRow = (stars) => html`<span class="stars" aria-hidden="true">${
   const look = left >= 0.75 ? '' : left >= 0.25 ? 'is-half' : 'is-off';
   return html`<span class="star ${look}">${icon('starOn')}${look === 'is-half' && icon('starOn')}</span>`;
 })}</span>`;
-
-// The words light up one by one while the page scrolls. A screen reader hears the sentence once.
-const words = (sentence) => html`<span class="hidden-text">${sentence}</span><span aria-hidden="true">${sentence.split(' ').map((word) => html`<span class="word">${word}</span> `)}</span>`;
 
 /* The wire with plates. public/js/rail.js moves it. */
 
@@ -209,29 +206,6 @@ function queueCard(ctx) {
 </section>`;
 }
 
-/* How we work: one sentence and a few true numbers. Phones only, a laptop goes from the top straight to the dentists. */
-
-function promisePart(ctx) {
-  const { clinic, lang, t, list, rating } = ctx;
-  const numbers = [
-    ['treatments', num(list.items.length, lang)],
-    ['days', num(openDays(clinic.hours).length, lang)],
-    ['minutes', num(minutesFor(clinic, 'consultation'), lang)],
-    ...(rating ? [['rating', starsText(rating.average, lang)]] : []),
-  ];
-  return html`
-<section class="promise part phone-only" aria-labelledby="promise-title">
-  <div class="wrap promise-grid">
-    <p class="chip chip-line caption-1">${t.promise.chip}</p>
-    <h2 class="heading-2 lights" id="promise-title" data-lights>${words(t.promise.main)}</h2>
-    <div class="promise-pictures" aria-hidden="true"><span class="tile">${picture('metal', false, '5rem')}</span><span class="tile">${picture('retainer', false, '5rem')}</span></div>
-    <dl class="numbers" data-rise>
-      ${numbers.map(([key, value]) => html`<div><dt class="caption-1 quiet">${fill(t.promise.numbers[key], { n: rating ? num(rating.n, lang) : '' })}</dt><dd class="heading-2">${value}${key === 'rating' && icon('starOn')}</dd></div>`)}
-    </dl>
-  </div>
-</section>`;
-}
-
 /* The dentists, and how full the day is */
 
 const initials = (name) => name.replace(/^(Dr\.?|डॉ\.?)\s*/, '').split(/\s+/).map((word) => [...new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment(word)][0].segment).slice(0, 2).join('');
@@ -342,34 +316,6 @@ function wirePart(ctx) {
     <a class="text-link button-md" href="/${lang}/treatments">${t.rates.all}${icon('right')}</a>
   </div>
   ${treatmentRail(ctx)}
-</section>`;
-}
-
-/* How braces work: our own pictures of teeth coming into line, moved by scrolling. public/js/scene.js draws them. Phones only. */
-
-const HALF_WAY = 'straight-12';
-
-function bracesPart({ lang, t, list }) {
-  if (!list.items.some((item) => item.group === 'braces' && item.unit === 'full')) return '';
-  return html`
-<section class="scene phone-only" data-scene aria-labelledby="scene-title">
-  <div class="scene-stage">
-    <div class="wrap scene-grid">
-      <h2 class="heading-2 lights" id="scene-title" data-scene-title>${words(t.braces.main)}</h2>
-      <div class="scene-view">
-        <img src="${pictureLink(HALF_WAY)}" width="1200" height="540" alt="" loading="lazy" decoding="async">
-        <canvas data-frames="${JSON.stringify(STRAIGHT.map((name) => pictureLink(name)))}" data-large="${JSON.stringify(STRAIGHT.map((name) => pictureLink(name, false)))}" aria-hidden="true" hidden></canvas>
-      </div>
-      <ol class="scene-steps">
-        ${Object.values(t.braces.steps).map((step, i) => html`
-          <li class="scene-step" data-step>
-            <span class="step-number title-3" aria-hidden="true">${num(i + 1, lang)}</span>
-            <div><h3 class="title-1">${step.title}</h3><p class="body-6">${step.body}</p></div>
-          </li>`)}
-      </ol>
-      <p class="scene-note caption-5">${t.braces.note}</p>
-    </div>
-  </div>
 </section>`;
 }
 
@@ -520,6 +466,18 @@ function findPart(ctx) {
   const { address, hours, phones } = clinic;
   const status = openStatus(hours, now, lang);
   const start = dayKey(now);
+  // The week ahead, so a holiday shows on its own day.
+  const week = WEEK.map((day) => {
+    const date = addDays(start, (day - today(now) + 7) % 7);
+    return { days: [day], isNow: date === start, sessions: sessionsOn(hours, date) };
+  });
+  // A phone says the days with the same hours once: "Monday to Saturday".
+  const runs = week.reduce((all, one) => {
+    const last = all.at(-1);
+    if (String(last?.sessions) !== String(one.sessions)) return [...all, one];
+    return [...all.slice(0, -1), { ...last, days: [...last.days, ...one.days], isNow: last.isNow || one.isNow }];
+  }, []);
+  const hoursOf = ({ days, isNow, sessions }) => html`<li class="title-4" ${mark(isNow, 'date')}><span>${daysText(days, lang)}</span><span>${sessions.length ? sessions.map(([from, to]) => html`<span class="line">${minuteText(from, lang)} – ${minuteText(to, lang)}</span>`) : html`<span class="quiet">${t.facts.closed}</span>`}</span></li>`;
   return html`
 <section class="part find" id="find" aria-labelledby="find-title">
   <div class="wrap find-grid">
@@ -544,14 +502,8 @@ function findPart(ctx) {
     </div>
     <div class="card week" data-rise>
       <p class="caption-1 quiet">${icon('clock')}${t.facts.timings} ${!hours.confirmed && confirmChip(t)}</p>
-      <ul>
-        ${WEEK.map((day) => {
-          // The week ahead, so a holiday shows on its own day.
-          const date = addDays(start, (day - today(now) + 7) % 7);
-          const sessions = sessionsOn(hours, date);
-          return html`<li class="title-4" ${mark(date === start, 'date')}><span>${dayName(day, lang)}</span><span>${sessions.length ? sessions.map(([from, to]) => html`<span class="line">${minuteText(from, lang)} – ${minuteText(to, lang)}</span>`) : html`<span class="quiet">${t.facts.closed}</span>`}</span></li>`;
-        })}
-      </ul>
+      <ul>${week.map(hoursOf)}</ul>
+      <ul class="phone-only">${runs.map(hoursOf)}</ul>
     </div>
     <div class="card find-card" data-rise>
       <p class="caption-1 quiet">${icon('phone')}${t.facts.phone}</p>
@@ -609,16 +561,13 @@ export function homePage(ctx) {
   return publicPage(ctx, {
     title: clinic.fullName[lang],
     current: 'home',
-    js: ['scene'],
     body: html`
 ${heroPart(ctx, next)}
 ${quickPart(ctx)}
 ${queueCard(ctx)}
-${promisePart(ctx)}
 ${dentistPart(ctx)}
 ${reviewsPart(ctx)}
 ${wirePart(ctx)}
-${bracesPart(ctx)}
 ${queuePart(ctx)}
 ${carePart(ctx)}
 ${faqPart(ctx)}

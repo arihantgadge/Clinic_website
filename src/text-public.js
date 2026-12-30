@@ -71,22 +71,6 @@ export const PUBLIC_TEXT = {
     call: ['तातडीने फोन', 'तुरंत फ़ोन', 'Urgent call'],
   },
 
-  // This sentence lights up word by word.
-  promise: {
-    chip: ['आमची पद्धत', 'हमारा तरीका', 'How we work'],
-    main: [
-      'येण्याआधी दर माहीत, निघण्याआधी वेळ माहीत आणि खुर्चीत बसण्याआधी डॉक्टर माहीत.',
-      'आने से पहले दर पता, निकलने से पहले समय पता और कुर्सी पर बैठने से पहले डॉक्टर पता।',
-      'Know the rate before you come, the time before you leave home and the dentist before you sit in the chair.',
-    ],
-    numbers: {
-      treatments: ['उपचार, प्रत्येकाची माहिती', 'उपचार, हर एक की जानकारी', 'treatments, each one explained'],
-      days: ['दिवस आठवड्यात सुरू', 'दिन हफ़्ते में खुला', 'days open every week'],
-      minutes: ['मिनिटे एका भेटीसाठी', 'मिनट एक विज़िट के लिए', 'minutes kept for a visit'],
-      rating: ['{n} रुग्णांची सरासरी', '{n} मरीज़ों का औसत', 'average of {n} patients'],
-    },
-  },
-
   today: {
     chip: ['आज क्लिनिकमध्ये', 'आज क्लिनिक में', 'Today at the clinic'],
     title: ['गर्दी कधी नाही ते पहा, मग वेळ निवडा', 'भीड़ कब नहीं है देखें, फिर समय चुनें', 'See when it is quiet, then choose your time'],
@@ -187,54 +171,6 @@ export const PUBLIC_TEXT = {
     registration: ['नोंदणी क्रमांक', 'पंजीकरण संख्या', 'Registration number'],
     nextFree: ['पुढची वेळ: {when}', 'अगला समय: {when}', 'Next free: {when}'],
     notFree: ['फोनवर वेळ विचारा', 'फ़ोन पर समय पूछें', 'Ask for a time by phone'],
-  },
-
-  // How braces work. The teeth move while the page scrolls.
-  braces: {
-    main: [
-      'छोटे ब्रॅकेट, एक बारीक तार आणि थोडा संयम.',
-      'छोटे ब्रैकेट, एक पतला तार और थोड़ा धैर्य।',
-      'Small brackets, one thin wire and a little patience.',
-    ],
-    steps: {
-      check: {
-        title: ['आधी तपासणी', 'पहले जाँच', 'First, a check up'],
-        body: [
-          'डॉक्टर दात, चावा आणि एक्स रे पाहून उपचाराची योजना ठरवतात.',
-          'डॉक्टर दाँत, चबाने का तरीका और एक्स रे देखकर उपचार की योजना बनाते हैं।',
-          'The dentist studies your teeth, your bite and the X rays, then plans the treatment.',
-        ],
-      },
-      fit: {
-        title: ['ब्रॅकेट आणि तार', 'ब्रैकेट और तार', 'Brackets and wire'],
-        body: [
-          'प्रत्येक दातावर छोटा ब्रॅकेट लावतात आणि एका तारेने ते सर्व जोडतात.',
-          'हर दाँत पर छोटा ब्रैकेट लगाकर उन सबको एक तार से जोड़ा जाता है।',
-          'A small bracket is fixed on each tooth, and one wire joins them all.',
-        ],
-      },
-      visits: {
-        title: ['नियमित भेटी', 'नियमित विज़िट', 'Regular visits'],
-        body: [
-          'प्रत्येक भेटीत तार बदलतात किंवा घट्ट करतात. दात हळूहळू सरकतात.',
-          'हर विज़िट में तार बदला या कसा जाता है। दाँत धीरे धीरे खिसकते हैं।',
-          'At each visit the wire is changed or adjusted, and the teeth move a little.',
-        ],
-      },
-      retainer: {
-        title: ['शेवटी रिटेनर', 'आख़िर में रिटेनर', 'Then a retainer'],
-        body: [
-          'ब्रेसेस काढल्यावर रिटेनर दात जागेवर ठेवतो.',
-          'ब्रेसेस निकलने पर रिटेनर दाँतों को जगह पर रखता है।',
-          'When the braces come off, a retainer holds the teeth in place.',
-        ],
-      },
-    },
-    note: [
-      'हे चित्र फक्त समजण्यासाठी आहे. किती वेळ लागेल ते तुमच्या दातांवर अवलंबून असते.',
-      'यह चित्र केवल समझाने के लिए है। कितना समय लगेगा, यह आपके दाँतों पर निर्भर है।',
-      'This picture is only an example. How long it takes depends on your teeth.',
-    ],
   },
 
   // General advice. The dentist reads and approves it before the site goes live.

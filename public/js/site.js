@@ -1,5 +1,5 @@
-// Every public page: the bar, the wire, the first picture, things that come into view, the words that light up,
-// the live queue numbers, your own next visit, and the app that can be kept on a phone.
+// Every public page: the bar, the wire, the first picture, things that come into view, the live queue numbers,
+// your own next visit, and the app that can be kept on a phone.
 import { live } from './live.js';
 import { codes } from './saved.js';
 import { createRail } from './rail.js';
@@ -49,16 +49,6 @@ const rise = (root) => {
 };
 rise(document);
 
-/* Words light up as the sentence moves up the screen. */
-const sentences = [...document.querySelectorAll('[data-lights]')].map((element) => ({ element, words: [...element.querySelectorAll('.word')] }));
-const light = () => {
-  for (const { element, words } of sentences) {
-    const box = element.getBoundingClientRect();
-    const part = (innerHeight * 0.86 - box.top) / (innerHeight * 0.42 + box.height * 0.4);
-    words.forEach((word, i) => word.classList.toggle('is-lit', calm.matches || i < part * words.length));
-  }
-};
-
 let queued = false;
 const onScroll = () => {
   if (queued) return;
@@ -66,13 +56,11 @@ const onScroll = () => {
   requestAnimationFrame(() => {
     queued = false;
     setBar();
-    light();
   });
 };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
 setBar();
-light();
 
 /* "Open now" must not be old. A tab that comes back after ten minutes loads the page again. */
 let left = Date.now();

@@ -80,28 +80,16 @@
 .hero-rating b { color: #fff; }
 
 /* ---------- Four quick actions ---------- */
-.quick { display: grid; gap: var(--s-200); padding-top: var(--s-400); }
+.quick { padding-top: var(--s-200); }
+.quick h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .quick ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-75); }
-.quick a { display: grid; justify-items: center; align-content: start; gap: var(--s-75); height: 100%; padding: var(--s-200) var(--s-50); border: 1px solid #fff; border-radius: var(--r-3xl); background: rgb(255 255 255 / 0.72); text-align: center; text-decoration: none; box-shadow: var(--shade); transition: transform 300ms var(--ease); }
+.quick a { display: grid; justify-items: center; align-content: start; gap: 0.375rem; height: 100%; padding: var(--s-100) var(--s-50); border: 1px solid #fff; border-radius: var(--r-3xl); background: rgb(255 255 255 / 0.72); text-align: center; text-decoration: none; box-shadow: var(--shade); transition: transform 300ms var(--ease); }
 .quick a:active { transform: scale(0.96); }
-.quick .quick-icon { background: #fff; box-shadow: var(--shade); }
+.quick .quick-icon { width: 2.5rem; height: 2.5rem; background: #fff; box-shadow: var(--shade); }
 .quick-call .quick-icon { color: #c8412b; }
 
-.live-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-200); margin-top: var(--s-300); padding: var(--s-200); background: rgb(255 255 255 / 0.8); text-decoration: none; }
+.live-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-200); margin-top: var(--s-100); padding: var(--s-100); background: rgb(255 255 255 / 0.8); text-decoration: none; }
 .live-card .go { background: var(--teal); color: #fff; }
-
-/* ---------- One sentence and a few numbers ---------- */
-.promise-grid { display: grid; gap: var(--s-300); }
-.word { color: rgb(12 27 30 / 0.24); transition: color 500ms var(--ease); }
-.word.is-lit { color: inherit; }
-@media (scripting: none) { .word { color: inherit; } }
-.promise-pictures { display: flex; gap: var(--s-100); }
-.promise-pictures .tile { width: 5.5rem; height: 5.5rem; }
-.promise-pictures .picture { width: 5rem; height: 5rem; }
-.numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-300) var(--s-200); }
-.numbers > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--s-50); }
-.numbers dd { display: flex; align-items: center; gap: var(--s-50); }
-.numbers dd .icon { width: 1.5rem; height: 1.5rem; color: var(--star); }
 
 /* ---------- The dentists and the day ---------- */
 .dentists-grid { display: grid; gap: var(--s-500); }
@@ -276,22 +264,6 @@
   .rail:not(.is-live) { visibility: hidden; height: calc(var(--plate) + 2 * var(--lug) + var(--below)); overflow: hidden; }
 }
 
-/* ---------- Teeth coming into line ---------- */
-.scene-stage { padding-block: var(--part); }
-.scene-grid { display: grid; gap: var(--s-300); }
-.scene-view { position: relative; overflow: hidden; border-radius: 1.75rem; }
-.scene-view :is(img, canvas) { display: block; width: 100%; height: auto; }
-.scene-steps { display: grid; gap: var(--s-75); }
-.scene-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-200); padding: var(--s-200); border-radius: var(--r-3xl); background: rgb(255 255 255 / 0.7); }
-.scene-step .body-6, .scene-note { color: var(--quiet); }
-.scene.is-pinned { height: 330svh; }
-.is-pinned .scene-stage { position: sticky; top: 0; display: grid; align-items: center; height: 100svh; padding-block: calc(var(--bar) + var(--s-75)) calc(var(--dock) + var(--s-300)); overflow: hidden; }
-.is-pinned .scene-view { width: auto; margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
-.is-pinned .scene-steps { position: relative; min-height: 8.5rem; }
-.is-pinned .scene-step { position: absolute; inset: 0 0 auto; opacity: 0; transform: translateY(var(--s-200)); transition: opacity 500ms var(--ease), transform 500ms var(--ease); }
-.is-pinned .scene-step.is-now { opacity: 1; transform: none; }
-.is-pinned .scene-step.is-past { transform: translateY(calc(-1 * var(--s-200))); }
-
 /* ---------- The queue on a phone ---------- */
 .follow-grid { display: grid; gap: var(--s-600); justify-items: center; }
 .follow-copy { display: grid; justify-items: start; gap: var(--s-400); width: 100%; }
@@ -446,18 +418,6 @@
 .is-below { opacity: 0; transform: translateY(var(--s-500)); }
 [data-rise] { transition: opacity 900ms var(--ease), transform 900ms var(--ease), filter 900ms var(--ease); }
 
-@media (max-width: 899px) {
-  /* The bar already says where you are. */
-  .inside .page-head h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* ---------- What patients say, and Instagram ---------- */
 .hero-review .icon { width: 1rem; height: 1rem; color: #ffc65c; }
 .voices-grid { display: grid; gap: var(--s-200); }
@@ -496,6 +456,277 @@
 .say-words { display: grid; gap: var(--s-200); margin-top: var(--s-200); }
 .say-words li { display: grid; align-content: space-between; gap: var(--s-200); padding: var(--s-300); }
 @media (min-width: 600px) { .say-words { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); } }
+
+/* ==================== Phones and tablets ==================== */
+/* Everything here ends where the laptop begins: a small screen shows more at once, and a laptop is not touched by it. */
+@media (max-width: 899px) {
+  :root { --part: 1.75rem; --bar: 3.75rem; }
+  .heading-2 { font-size: 1.5rem; line-height: 1.875rem; }
+  .intro { gap: var(--s-75); }
+  :is(.intro, .foot-call) > .body-3 { font-size: 0.875rem; line-height: 1.25rem; }
+  .part-end { padding-top: var(--s-200); }
+
+  /* The bar: the name, the languages and the door for patients, staff and doctors. */
+  .bar, .brand { gap: var(--s-75); }
+  .brand-mark { width: 2.25rem; height: 2.25rem; }
+  .langs { padding: 0.1875rem; }
+  .langs a { min-width: 1.875rem; min-height: 2.125rem; padding-inline: 0; }
+  .bar-in { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--s-50); min-width: 2.5rem; min-height: 2.5rem; padding-inline: 0.625rem var(--s-100); border-radius: var(--r-full); background: rgb(255 255 255 / 0.8); color: var(--teal-deep); box-shadow: var(--shade); text-decoration: none; white-space: nowrap; transition: background-color 300ms var(--ease), color 300ms var(--ease); }
+  .bar-in[aria-current] { background: var(--teal); color: #fff; }
+  /* The bar already says where you are. */
+  .inside :is(.page-head, .door) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The first screen: the headline beside the picture, and the next free time in sight. */
+  .hero { grid-template: "status status" "title picture" "intro intro" "book book" "card card" / minmax(0, 1fr) auto; align-items: center; gap: var(--s-100); padding-top: var(--s-50); }
+  .hero-copy { display: contents; }
+  .hero .status { grid-area: status; }
+  .hero h1 { grid-area: title; font-size: 2rem; line-height: 2.25rem; }
+  .hero-picture { grid-area: picture; }
+  .hero-picture img { width: clamp(8.5rem, 41vw, 12rem); margin: -0.75rem -0.5rem -0.75rem 0; }
+  .hero-intro { grid-area: intro; font-size: 0.875rem; line-height: 1.25rem; }
+  .hero-book { grid-area: book; margin: 0; }
+  .hero-card { grid-area: card; gap: var(--s-100); min-height: 0; padding: var(--s-200) 1.25rem; border-radius: var(--r-3xl); }
+  .hero-card-picture .picture { width: 8rem; height: 8rem; }
+  .hero-card .title-1 { max-width: calc(100% - 5.25rem); }
+  .hero-card .go { top: var(--s-100); right: var(--s-100); }
+  .hero-rating { margin-top: var(--s-25); }
+
+  /* A dentist in one card: the face, who it is, and the next free time with the button beside it. */
+  .dentists-grid, .dentists-copy { gap: var(--s-200); }
+  .dentist-list { gap: var(--s-100); }
+  .dentist { grid-template-columns: 3.75rem minmax(0, 1fr); gap: var(--s-25) var(--s-100); padding: var(--s-100); border-radius: var(--r-3xl); }
+  .dentist .face { grid-row: 1 / span 3; width: 3.75rem; height: 4.25rem; min-height: 0; border-radius: var(--r-2xl); }
+  .dentist .face-letters { font-size: 1.25rem; }
+  .dentist > div { display: contents; }
+  .dentist :is(h3, h3 ~ p) { grid-column: 2; }
+  .dentist h3 { font-size: 1.125rem; line-height: 1.5rem; }
+  .dentist h3 ~ p { font-size: 0.8125rem; line-height: 1.25rem; }
+  .dentist .chip-wait { padding: 0 var(--s-75); }
+  .dentist-do { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-75); margin-top: var(--s-75); padding-top: var(--s-100); border-top: 1px solid var(--line); }
+  .dentist .chip-good { padding: 0; background: none; text-wrap: balance; }
+  .dentist .btn { flex: none; justify-content: center; min-height: 2.5rem; padding-inline: var(--s-200); }
+  .dentist .btn .go { display: none; }
+
+  /* The room and the card of the day. */
+  .room { border-radius: var(--r-3xl); }
+  .room:not([data-room]) { aspect-ratio: 5 / 3.8; }
+  .room-view { margin-top: -4%; }
+  .room-time { top: 1.625rem; left: var(--s-100); }
+  .day-card { gap: var(--s-75); margin: -66% var(--s-75) var(--s-75); padding: var(--s-200); border-radius: 1.25rem; }
+  .day-card .heading-3 { font-size: 1.25rem; line-height: 1.75rem; }
+  .day-bar { height: 2.25rem; }
+
+  /* The rating on Google, and Instagram. */
+  .voices-grid { gap: var(--s-100); }
+  .say-card, .insta-card { border-radius: var(--r-3xl); }
+  .say-card { gap: var(--s-200); padding: 1.25rem; }
+  .say-number b { font-size: 3.5rem; }
+  .say-card .stars { margin-block: var(--s-50) 0; }
+  .say-more { gap: var(--s-75); }
+  .say-more .heading-3 { font-size: 1.25rem; line-height: 1.75rem; }
+  .say-topics { gap: 0.375rem; }
+  .say-topics li { padding: var(--s-50) 0.625rem; font-size: 0.8125rem; }
+  .say-more .btn { min-height: 2.5rem; padding-block: var(--s-50); }
+  .say-picture .picture { width: 8.5rem; height: 8.5rem; }
+  .insta-card { padding: var(--s-200) var(--s-75) var(--s-200) 1.25rem; }
+  .insta-words { gap: var(--s-25); }
+  .insta-words .btn { min-height: 2.25rem; padding-block: var(--s-50); }
+  .insta-picture .picture { width: 7rem; height: 7rem; }
+  .say-words { gap: var(--s-100); margin-top: var(--s-100); }
+  .say-words li { gap: var(--s-75); padding: var(--s-200); }
+  .say-words .title-3 { font-size: 0.9375rem; line-height: 1.375rem; }
+
+  /* The wire: its arrows stand beside the link above it, and the words need only the room they take. */
+  .wire-head { gap: var(--s-75); padding-bottom: var(--s-200); }
+  .wire-head .text-link { font-size: 0.875rem; line-height: 1.25rem; }
+  .rail-treatments { --plate: max(8rem, min(42vw, 28svh, 15rem)); }
+  .rail-treatments:not(.rail-chosen) { --below: 6.25rem; }
+  .rail-treatments:has(.rail-rate) { --below: 8.25rem; }
+  .is-live .rail-tools { inset: calc(-1 * var(--s-200) - 1.875rem) var(--gutter) auto auto; }
+  .rail-tools .round { width: 2.5rem; height: 2.5rem; }
+
+  /* How to take a token: the steps stand beside the phone that acts them out. */
+  .follow-grid { grid-template: "words words" "phone steps" "go go" / auto minmax(0, 1fr); align-items: center; gap: var(--s-200); }
+  .follow-copy { display: contents; }
+  .follow-copy > .intro { grid-area: words; justify-self: start; }
+  .follow-grid .how-list { grid-area: steps; justify-self: stretch; }
+  .follow-copy > .btn { grid-area: go; justify-self: stretch; }
+  :is(.follow-copy, .map-do) > .btn > span:first-child { flex: 1; }
+  .follow-grid .phone { grid-area: phone; }
+
+  /* Braces care: the picture beside the words. */
+  .care-cards { gap: var(--s-100); padding-top: var(--s-200); }
+  .care-card { grid-template: "picture title" auto "picture words" 1fr / 7.5rem minmax(0, 1fr); gap: var(--s-25) var(--s-100); padding: var(--s-75); border-radius: var(--r-3xl); }
+  .care-card .tip-picture { grid-area: picture; aspect-ratio: auto; min-height: 6.5rem; margin: 0; }
+  .care-card > :not(.tip-picture) { padding-inline: 0 var(--s-50); }
+  .care-card h3 { padding-top: var(--s-50); font-size: 1rem; line-height: 1.5rem; }
+
+  /* The questions in one card. */
+  .split { gap: var(--s-200); }
+  .faq { gap: 0; border-radius: var(--r-3xl); background: rgb(255 255 255 / 0.76); box-shadow: var(--shade); }
+  .faq details { padding-inline: var(--s-200); border-radius: 0; background: none; box-shadow: none; }
+  .faq details + details { border-top: 1px solid var(--line); }
+  .faq summary { gap: var(--s-100); padding-block: var(--s-100); font-size: 1rem; line-height: 1.375rem; }
+  .faq-sign { width: 1.75rem; height: 1.75rem; }
+  .faq details > p { padding-bottom: var(--s-200); font-size: 0.875rem; line-height: 1.25rem; }
+
+  /* The way there, the week and the phone numbers. */
+  .find-grid { gap: var(--s-100); }
+  .map { --at: 24%; --side: max(47%, 8.5rem); min-height: 17.75rem; }
+  .map-sheet { width: 45rem; }
+  .map text { font-size: 30px; }
+  .map-pin { right: -1rem; }
+  .map-pin b { padding: var(--s-50) 0.625rem; border-radius: var(--r-2xl); font-size: 0.8125rem; line-height: 1.125rem; white-space: normal; }
+  .map-words { gap: var(--s-200); padding: var(--s-200); }
+  .map-words .title-1 { font-size: 1rem; line-height: 1.5rem; }
+  .find-card, .week { gap: var(--s-75); padding: var(--s-200); }
+  .week ul:not(.phone-only) { display: none; }
+  .week li { padding: var(--s-75) var(--s-100); }
+  .find-card { display: flex; flex-wrap: wrap; column-gap: var(--s-300); }
+  .find-card > .caption-1 { flex-basis: 100%; }
+  .phone-link { padding-block: 0; font-size: 1.125rem; }
+  .find-card .text-link { font-size: 0.875rem; }
+
+  /* The end of every page. */
+  .foot { padding-bottom: calc(var(--dock) + var(--s-300)); }
+  .foot-top { gap: var(--s-300); }
+  .foot-call { gap: var(--s-75); }
+  .foot-call .actions { gap: var(--s-75); padding-top: var(--s-75); }
+  .foot-call .btn { min-height: 2.75rem; padding-block: var(--s-50); font-size: 0.875rem; line-height: 1.25rem; }
+  .foot-call .btn-go { padding-inline-start: var(--s-200); }
+  .foot-call .btn:not(.btn-go) { padding-inline: var(--s-200); }
+  .foot-links { gap: var(--s-300) var(--s-200); }
+  .foot-links > div { gap: var(--s-50); }
+  .foot-links li a { padding-block: 0.375rem; }
+  .foot-name { margin-top: var(--s-200); }
+
+  /* The other pages. What visits.css sets for the staff screens too is made smaller here for patients only. */
+  .page-head { padding-block: var(--s-50) var(--s-200); }
+  .page-head > p { font-size: 0.875rem; line-height: 1.25rem; }
+  .finder { gap: var(--s-100); }
+  .treat-list { gap: var(--s-75); }
+  .treat-card { grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--s-100); }
+  .treat-card .tile { min-height: 5.75rem; }
+  .treat-card .picture { width: 5.5rem; height: 5.5rem; }
+  .treat-price { padding-right: 2.25rem; }
+  .treat-price > b { white-space: normal; }
+  .treat-words { padding-block: var(--s-50); }
+  .treat { padding-bottom: var(--s-200); }
+  .treat-about { gap: var(--s-75); padding-top: var(--s-200); }
+  .treat-about > .title-1 { font-size: 1rem; line-height: 1.5rem; }
+  .facts { gap: var(--s-75); padding-bottom: 0; }
+  .fact { gap: var(--s-50); padding: var(--s-100); }
+  .fact dd { font-size: 1rem; line-height: 1.375rem; }
+  .how { gap: var(--s-200); }
+  .how-steps { gap: var(--s-75); }
+  .how-steps li { gap: var(--s-100); padding: var(--s-100); }
+  .how-steps .step-number { width: 2rem; height: 2rem; }
+  .care-page { gap: var(--s-200); }
+  .tips { gap: var(--s-100); }
+  .tips li { gap: var(--s-50); padding-bottom: var(--s-200); }
+  .tips h2 { font-size: 1rem; line-height: 1.375rem; }
+  .plain { gap: var(--s-100); padding: 1.25rem; }
+  .plain p { font-size: 0.9375rem; line-height: 1.375rem; }
+  .inside :is(.book, .book-main, .book-when) { gap: var(--s-300); }
+  .inside .month { padding: var(--s-75) var(--s-75) var(--s-100); }
+  .inside .month-names { padding-block: 0 var(--s-50); }
+  .inside .month-days :is(a, span) { width: min(2.625rem, 11.5vw); height: min(2.625rem, 11.5vw); }
+  .inside .month-days > .is-gone { display: none; }
+  .inside .doctor-choice { grid-template-columns: 3rem minmax(0, 1fr) auto; gap: var(--s-100); }
+  .inside .doctor-choice .face { height: 3rem; }
+  .inside .doctor-choice .face-letters { font-size: 1rem; }
+  .inside .book-side { gap: var(--s-100); padding: var(--s-200); }
+  .inside .book-sum { grid-template-columns: 4rem minmax(0, 1fr); gap: var(--s-100); }
+  .inside .book-sum .tile { height: 4rem; }
+  .inside .book-sum .picture { width: 3.75rem; height: 3.75rem; }
+  .inside .now-card { gap: var(--s-100); padding: var(--s-200); }
+  .inside .now-card .ring { width: 10rem; height: 10rem; }
+  .inside .now-card .ring b { font-size: 3.5rem; }
+  .inside .now-facts > div { padding-inline: var(--s-50); }
+  .inside .now-card.is-off .tile { width: 7.5rem; height: 7.5rem; border-radius: 2rem; }
+  .inside .now-card.is-off .picture { width: 7rem; height: 7rem; }
+  .inside :is(.queue, .queue-main, .queue-side, .visit, .visit-main, .visit-side, .mine) { gap: var(--s-100); }
+  .inside .visit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-75) var(--s-100); padding-block: 0; }
+  .visit-head h1 { flex: 1 1 10rem; }
+  .visit-head > p { flex-basis: 100%; }
+  .inside :is(.offer-card, .side-card, .rate-card) { gap: var(--s-100); padding: 1.25rem; }
+  .inside .empty-card { gap: var(--s-75); padding: 1.25rem; }
+  .inside .empty-card .tile { width: 6.5rem; height: 6.5rem; border-radius: 1.75rem; }
+  .inside .empty-card .picture { width: 6rem; height: 6rem; }
+  .inside .empty-card p { font-size: 0.875rem; line-height: 1.25rem; }
+  .inside .install { gap: var(--s-100); padding: var(--s-100); }
+  .inside .install .btn { min-height: 2.5rem; padding-block: var(--s-50); }
+  .inside .rows :is(a, button) { min-height: 3.5rem; padding-block: var(--s-50); }
+  .inside .door { padding-block: var(--s-75) var(--s-100); }
+  .inside .door-form { gap: var(--s-100); padding: 1.25rem; }
+  .short { padding-block: var(--s-200) var(--s-300); }
+  .short .tile { width: 9rem; height: 9rem; border-radius: 2rem; }
+  .short .picture { width: 8.5rem; height: 8.5rem; }
+}
+@media (max-width: 599px) {
+  /* A narrow bar: the name takes two lines, or three before a word of it is lost. Inside pages show the door as a picture only. */
+  .brand-hello { display: none; }
+  .brand-name > .title-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 0.9375rem; line-height: 1.125rem; white-space: normal; overflow-wrap: break-word; }
+  .brand-name.is-long > .title-3 { font-size: 0.8125rem; line-height: 1rem; }
+  .inside .bar-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.9375rem; line-height: 1.125rem; white-space: normal; text-wrap: balance; }
+  .inside .bar-in, .bar-in:not([href$="/sign-in"]) { width: 2.5rem; padding: 0; }
+  .inside .bar-in span, .bar-in:not([href$="/sign-in"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* Marathi and Hindi words are longer. A little smaller, they need two lines less beside the picture. */
+  .hero h1:not(:lang(en)) { font-size: 1.75rem; line-height: 2.25rem; }
+
+  /* The phone in the picture is half as large, and so is everything on it. */
+  .follow-grid { column-gap: var(--s-100); }
+  .follow-grid .phone { width: 11rem; padding: 0.375rem; border-radius: 1.875rem; }
+  .follow-grid .phone-screen { min-height: 18.5rem; padding: 0.875rem 0.625rem; border-radius: 1.5rem; }
+  .show { gap: var(--s-75); }
+  .show .title-1 { font-size: 0.875rem; line-height: 1.25rem; }
+  .show .title-4, .show-field .title-3, .phone-line { font-size: 0.75rem; line-height: 1rem; }
+  .show-field { padding: 0.375rem 0.625rem; border-radius: var(--r-xl); }
+  .show-field .caption-4 { font-size: 0.625rem; line-height: 0.875rem; }
+  .show-field .title-3 { min-height: 1rem; }
+  .show-far { gap: var(--s-50); }
+  .show-far span { min-height: 1.875rem; border-radius: 0.625rem; font-size: 0.6875rem; line-height: 0.875rem; }
+  .show-far:not(:lang(en)) span { word-spacing: 3rem; }
+  .show .btn { min-height: 2.25rem; padding: var(--s-50) var(--s-50) var(--s-50) var(--s-100); font-size: 0.75rem; line-height: 1rem; }
+  .show .go { width: 1.5rem; height: 1.5rem; }
+  .show > .ring { width: 7.5rem; height: 7.5rem; margin-block: 0; }
+  .show .ring .caption-1 { font-size: 0.75rem; line-height: 1rem; }
+  .show .ring b { font-size: 2.25rem; }
+  .phone-token { padding: 0.375rem var(--s-100); border-radius: var(--r-2xl); }
+  .phone-token .caption-1 { font-size: 0.75rem; }
+  .phone-token .heading-3 { font-size: 1.125rem; line-height: 1.5rem; }
+  .phone-line { padding: var(--s-75); border-radius: var(--r-2xl); }
+  .show-alert { inset: 0.375rem 0.375rem auto; gap: var(--s-75); padding: 0.375rem; border-radius: var(--r-2xl); }
+  .show-alert .quick-icon { width: 2rem; height: 2rem; border-radius: var(--r-xl); }
+  .show-alert .title-3 { font-size: 0.75rem; line-height: 1rem; }
+  .show-alert .caption-2 { font-size: 0.625rem; line-height: 0.75rem; }
+  .show-finger { width: 1.75rem; height: 1.75rem; margin: -0.875rem; }
+  .follow-grid .how-list { gap: var(--s-200); }
+  .follow-grid .how-list li { align-items: center; gap: var(--s-50) 0.625rem; }
+  .follow-grid .how-list li > div { display: contents; }
+  .follow-grid .how-list .quick-icon { width: 2.25rem; height: 2.25rem; border-radius: var(--r-xl); }
+  .follow-grid .how-list h3 { font-size: 1rem; line-height: 1.25rem; }
+  .follow-grid .how-list p { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.125rem; }
+  .split-head .btn { display: none; }
+  .find-card .text-link { flex-basis: 100%; }
+  .inside .install { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--s-75); }
+  .inside .install .btn { grid-column: 2; justify-self: start; }
+
+  /* The tips as rows, like the three on the home page. */
+  .tips li { grid-template: "picture title" auto "picture words" 1fr / 7.5rem minmax(0, 1fr); gap: var(--s-25) var(--s-100); padding: var(--s-75); border-radius: var(--r-3xl); }
+  .tips .tip-picture { grid-area: picture; aspect-ratio: auto; min-height: 6.5rem; margin: 0; }
+  .tips li > :is(h2, p) { padding-inline: 0 var(--s-50); }
+  .tips h2 { padding-top: var(--s-50); }
+  .tips .step-number { top: var(--s-100); left: var(--s-100); width: 1.75rem; height: 1.75rem; font-size: 0.875rem; }
+}
 
 /* ==================== Tablets on their side, laptops ==================== */
 @media (min-width: 900px) {
@@ -736,16 +967,61 @@
 }
 /* A tablet has the look of the phone, with more things side by side. */
 @media (min-width: 600px) and (max-width: 899px) {
-  .care-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-100); }
-  .care-card .tip-picture { aspect-ratio: 1; }
-  .tips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .numbers { display: flex; justify-content: space-between; }
-  .numbers > div { max-width: 10rem; }
+  :root { --part: 2.25rem; }
+  .hero { grid-template: "status picture" "title picture" "intro picture" "book picture" "card card" / minmax(0, 1fr) auto; column-gap: var(--s-300); }
+  .hero h1 { font-size: 2.5rem; line-height: 2.75rem; }
+  .hero-picture img { width: 15rem; margin: -1rem 0; }
+  .hero-book { width: auto; }
+  .quick a { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-content: center; align-items: center; padding: var(--s-75) var(--s-100) var(--s-75) var(--s-75); text-align: start; }
+  .dentist-list:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dentist-list > :last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; }
+  .room[data-room] { grid-template: minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); }
+  .room[data-room] .room-view { position: absolute; top: 0; left: 0; width: 40%; margin-top: calc(-1 * var(--s-300)); }
+  .room-time { top: 2.25rem; }
+  /* Without the card of the day the room stands beside the dentists. */
+  .dentists-grid:has(> .room:not([data-room])) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+  .dentists-grid:has(> .room:not([data-room])) .dentist-list { grid-template-columns: minmax(0, 1fr); }
+  .room:not([data-room]) { align-self: center; }
+  .day-card { grid-column: 2; align-self: center; margin: var(--s-100) var(--s-100) var(--s-100) 0; }
+  .day-bar { height: 2.75rem; }
+  .voices-grid:not(.is-one) { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .voices-grid:not(.is-one) .insta-card { grid-template-columns: minmax(0, 1fr); align-content: space-between; padding: 1.25rem; }
+  .voices-grid:not(.is-one) .insta-picture { grid-row: 1; justify-self: center; }
+  .insta-name { font-size: clamp(0.875rem, 2.3vw, 1.125rem); }
+  .insta-picture .picture { width: 9rem; height: 9rem; }
+  .rail-treatments:not(.rail-chosen) { --below: 5rem; }
+  .rail-treatments:has(.rail-rate) { --below: 6.75rem; }
+  .follow-grid { grid-template: "phone words" 1fr "phone steps" auto "phone go" 1fr / auto minmax(0, 1fr); gap: var(--s-300) var(--s-500); }
+  .follow-copy > .intro { align-self: end; }
+  .follow-copy > .btn { align-self: start; justify-self: start; }
+  .follow-grid .phone-screen { min-height: 25.5rem; }
+  .care-cards, .tips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .care-card { grid-template: none; padding-bottom: var(--s-200); }
+  .care-card .tip-picture { grid-area: auto; aspect-ratio: 16 / 10; min-height: 0; }
+  .care-card > :not(.tip-picture) { padding-inline: var(--s-75); }
+  .split .split-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  .map-card { grid-template: auto / repeat(2, minmax(0, 1fr)); }
+  .map-words { align-content: center; }
   .find-grid, .treat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .find-grid > :is(.intro, .map-card) { grid-column: 1 / -1; }
-  .dentist-list:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dentist-list:has(> :nth-child(2)) .dentist { grid-template-columns: 5.5rem minmax(0, 1fr); }
-  .follow-grid { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-500); }
+  .foot-links { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.8fr); }
+  .foot-where { grid-column: auto; }
+}
+/* A small tablet, or a phone that folds open. */
+@media (min-width: 600px) and (max-width: 719px) {
+  .quick a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; padding: var(--s-100) var(--s-50); text-align: center; }
+  .dentist-do { flex-wrap: wrap; }
+  .dentist .btn { flex: 1 1 100%; }
+  .say-more .btn { padding-inline: var(--s-100); font-size: 0.8125rem; }
+  .treat-card { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .treat-card .picture { width: 4.5rem; height: 4.5rem; }
+  .treat-card > .go { display: none; }
+  .treat-price { padding-right: 0; }
+  .chair-tag-room-1 { left: var(--s-75); translate: none; }
+  .chair-tag-room-2 { top: 49%; }
+  .follow-grid { column-gap: var(--s-300); }
+  .follow-grid .phone { width: 15rem; }
+  .find-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
 @media (min-width: 1400px) {
   .langs-long { display: inline; }
@@ -804,8 +1080,38 @@
 @media (min-width: 1200px) and (max-height: 42rem) { .hero-tabs { --tab: 2.5rem; } }
 /* Where a clinic has no rate yet, the card describes the treatment. A small window has no room for that. */
 @media (min-width: 900px) and (max-width: 1199px), (min-width: 900px) and (max-height: 46rem) { .hero-about { display: none; } }
-@media (max-width: 359px) {
-  .langs a { min-width: 1.875rem; padding-inline: var(--s-50); }
-  .brand-mark { display: none; }
+/* Narrow phones: pictures and buttons give way, so that words stay on one line. */
+@media (max-width: 429px) {
+  .foot-call .actions { width: 100%; }
+  .foot-call .btn { flex: 1 1 auto; justify-content: center; padding-inline: var(--s-100); }
+  .foot-call .go { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .word { color: inherit; } .is-below { filter: none; } .map-walker { display: none; } }
+@media (max-width: 389px) {
+  .brand-name.is-long > .title-3 { font-size: 0.75rem; line-height: 0.9375rem; letter-spacing: -0.02em; }
+  .at-home .bar-in[href$="/sign-in"] { padding-inline: var(--s-100); }
+  .at-home .bar-in[href$="/sign-in"] .icon { display: none; }
+  .hero-picture img { width: 8rem; }
+  .map-sheet { width: 42rem; }
+  .say-more .btn { padding-inline: var(--s-100); font-size: 0.8125rem; }
+  .follow-grid .how-list li { column-gap: var(--s-75); }
+  .follow-grid .how-list .quick-icon { width: 1.75rem; height: 1.75rem; border-radius: 0.625rem; }
+  .follow-grid .how-list .quick-icon .icon { width: 1rem; height: 1rem; }
+  .follow-grid .how-list h3 { font-size: 0.875rem; line-height: 1.125rem; }
+  .treat-card { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .treat-card .picture { width: 4.5rem; height: 4.5rem; }
+}
+@media (max-width: 359px) {
+  .langs a { padding-inline: var(--s-50); }
+  .brand-mark { display: none; }
+  .inside .bar-title { font-size: 0.8125rem; }
+  .hero h1 { font-size: 1.75rem; line-height: 2rem; }
+  .hero h1:not(:lang(en)) { font-size: 1.5rem; }
+  .hero-picture img { width: 7.25rem; }
+  .hero-card-picture .picture { width: 6.5rem; height: 6.5rem; }
+  .hero-card .title-1 { max-width: calc(100% - 4rem); font-size: 1.125rem; }
+  .say-picture .picture { width: 6.75rem; height: 6.75rem; }
+  .treat-card { gap: var(--s-75); }
+  .treat-card > .go { display: none; }
+  .treat-price { padding-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .is-below { filter: none; } .map-walker { display: none; } }

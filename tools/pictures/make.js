@@ -279,13 +279,10 @@ for (const name of names) {
     });
     console.log(`${file}: ${kept.join(', ')}${touches ? ' (too large for the studio, part of it is cut off)' : ''}`);
   };
-  // Numbered pictures, such as straight-00: the page itself puts them one after the other.
-  const steps_ = set.frames ? Array.from({ length: set.frames }, (_, i) => i).filter((i) => !DRAFT || i % 6 === 0 || i === set.frames - 1) : [];
-  for (const i of steps_) await take({ step: i / (set.frames - 1) }, `${name}-${String(i).padStart(2, '0')}`);
   if (film) {
     await take({ time: film.still }, name);
     if (!process.env.STILL) console.log(await makeFilm(name, film, (more) => run(render, { set: { ...set, ...more } })));
-  } else if (!set.frames) await take({}, name);
+  } else await take({}, name);
   await page.close();
 }
 await chrome.close();

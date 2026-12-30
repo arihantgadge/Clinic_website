@@ -87,6 +87,7 @@ export function widthOf(line, lang) {
   return DEVANAGARI.test(line) ? letters.length - 0.73 * letters.filter((letter) => letter === ' ').length : letters.length * 0.535;
 }
 const DEVANAGARI = /[\u0900-\u097f]/;
+const LONG_NAME = 12; // Wider than this, the name of the clinic needs smaller letters in the bar of a phone.
 
 // The clinic's name across the whole page, whatever its length.
 function giantName(name, lang) {
@@ -137,7 +138,7 @@ ${note && html`<p class="demo caption-5">${note}</p>`}
   <a class="round bar-back" href="/${lang}${back}" aria-label="${t.back}">${icon('left')}</a>
   <a class="brand" href="/${lang}/" ${mark(home)}>
     <span class="brand-mark">${icon('toothOn')}</span>
-    <span class="brand-name"><span class="brand-hello caption-2">${greeting(ctx)},</span><span class="title-3">${clinic.name[lang]}</span></span>
+    <span class="brand-name${widthOf(clinic.name[lang], lang) > LONG_NAME && ' is-long'}"><span class="brand-hello caption-2">${greeting(ctx)},</span><span class="title-3">${clinic.name[lang]}</span></span>
   </a>
   <p class="bar-title title-3" aria-hidden="true">${name ?? title}</p>
   <nav class="menu title-4" aria-label="${t.menu}">
