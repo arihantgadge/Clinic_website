@@ -39,7 +39,7 @@
 .hero-picture { justify-self: center; }
 .hero-picture img { display: block; width: min(21rem, 84vw, 42svh); height: auto; margin-block: calc(-1 * var(--s-300)) calc(-1 * var(--s-500)); }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-picture img { animation: float 7s var(--ease) infinite alternate; }
+  .hero-picture img:where(.is-floating) { animation: float 7s var(--ease) infinite alternate; }
 }
 @keyframes float { from { transform: translateY(6px); } to { transform: translateY(-8px); } }
 @keyframes strip-lit { 3%, 22% { background: #fff; color: var(--teal-deep); box-shadow: 0 6px 16px -8px rgb(8 127 131 / 0.55); } 0%, 27%, 100% { background: transparent; } }
@@ -357,11 +357,10 @@
 .foot { position: relative; overflow: hidden; padding-top: var(--part); padding-bottom: calc(var(--dock) + var(--s-500)); }
 .foot-top { display: grid; gap: var(--s-600); }
 .foot-call { display: grid; justify-items: start; gap: var(--s-200); }
-.foot-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-400) var(--s-200); }
+.foot-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); gap: var(--s-400) var(--s-200); }
 .foot-links > div { display: grid; align-content: start; justify-items: start; gap: var(--s-100); }
-.foot-links li a { display: block; padding-block: var(--s-75); text-decoration: none; }
+.foot-links li a { display: block; padding-block: var(--s-50); text-decoration: none; }
 .foot-links li a:hover, .foot-links [aria-current] { color: var(--teal-deep); }
-.foot-where { grid-column: 1 / -1; }
 .foot-name { display: block; width: calc(100% - 2 * var(--gutter)); height: auto; margin: var(--s-500) auto 0; fill: #0c3c42; opacity: 0.08; font-weight: 700; }
 .foot-note { padding-top: var(--s-200); }
 
@@ -552,14 +551,46 @@
   .is-live .rail-tools { inset: calc(-1 * var(--s-200) - 1.875rem) var(--gutter) auto auto; }
   .rail-tools .round { width: 2.5rem; height: 2.5rem; }
 
-  /* How to take a token: the steps stand beside the phone that acts them out. */
-  .follow-grid { grid-template: "words words" "phone steps" "go go" / auto minmax(0, 1fr); align-items: center; gap: var(--s-200); }
-  .follow-copy { display: contents; }
-  .follow-copy > .intro { grid-area: words; justify-self: start; }
-  .follow-grid .how-list { grid-area: steps; justify-self: stretch; }
-  .follow-copy > .btn { grid-area: go; justify-self: stretch; }
-  :is(.follow-copy, .map-do) > .btn > span:first-child { flex: 1; }
-  .follow-grid .phone { grid-area: phone; }
+  /* How to take a token: a phone acts it out, and beside it are the headline and the button. Only a laptop has the steps in words as well. */
+  .follow-grid .how-list, .inside .how-queue { display: none; }
+  .follow-grid { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-100); }
+  .follow-copy { gap: var(--s-200); }
+  .follow-copy h2 { font-size: clamp(1.125rem, 5.6vw, 1.75rem); line-height: 1.25; }
+  .follow-copy .status { font-size: 0.875rem; line-height: 1.25rem; }
+  .follow-copy > .btn { gap: var(--s-75); max-width: 100%; min-height: 3rem; padding: var(--s-50) 0.375rem var(--s-50) var(--s-200); font-size: 0.875rem; line-height: 1.25rem; text-align: start; }
+  .map-do > .btn > span:first-child { flex: 1; }
+  /* The phone takes half of the screen. It is 11 of its own units wide, and all that is on it grows with them. */
+  .follow-grid .phone { --u: min(4.75vw, 1.4375rem); width: calc(11 * var(--u)); padding: calc(0.375 * var(--u)); border-radius: calc(1.875 * var(--u)); }
+  .follow-grid .phone-screen { min-height: calc(20 * var(--u)); padding: calc(1.75 * var(--u)) calc(0.625 * var(--u)) calc(1.125 * var(--u)); border-radius: calc(1.5 * var(--u)); }
+  .follow-grid .phone-screen::before, .follow-grid .phone-screen::after { content: ""; position: absolute; left: 50%; border-radius: var(--r-full); background: var(--ink); translate: -50%; }
+  .follow-grid .phone-screen::before { top: calc(0.5 * var(--u)); width: calc(3 * var(--u)); height: calc(0.8125 * var(--u)); }
+  .follow-grid .phone-screen::after { bottom: calc(0.4375 * var(--u)); width: calc(4 * var(--u)); height: calc(0.25 * var(--u)); opacity: 0.3; }
+  .show { gap: calc(0.625 * var(--u)); }
+  .show .title-1 { font-size: calc(0.875 * var(--u)); line-height: 1.4; }
+  .show .title-4, .show-field .title-3, .phone-line { font-size: calc(0.75 * var(--u)); line-height: 1.35; }
+  .show-field { padding: calc(0.4375 * var(--u)) calc(0.5625 * var(--u)); border-radius: calc(0.8125 * var(--u)); }
+  .show-field .caption-4 { font-size: calc(0.6 * var(--u)); line-height: 1.45; }
+  .show-field .title-3 { min-height: 1.35em; font-size: calc(0.8125 * var(--u)); }
+  .show-field .is-typing::after { height: 1em; vertical-align: -0.125em; }
+  .show-far { gap: calc(0.25 * var(--u)); }
+  .show-far span { min-height: calc(2 * var(--u)); border-radius: calc(0.625 * var(--u)); font-size: calc(0.6875 * var(--u)); line-height: 1.25; }
+  .show-far:not(:lang(en)) span { word-spacing: 3rem; }
+  .show .btn { min-height: calc(2.5 * var(--u)); padding: calc(0.25 * var(--u)) calc(0.375 * var(--u)) calc(0.25 * var(--u)) calc(0.875 * var(--u)); font-size: calc(0.8125 * var(--u)); line-height: 1.35; }
+  .show .go { width: calc(1.75 * var(--u)); height: calc(1.75 * var(--u)); }
+  .show .go .icon { width: calc(0.875 * var(--u)); height: calc(0.875 * var(--u)); }
+  .show > .ring { width: calc(8.25 * var(--u)); height: calc(8.25 * var(--u)); margin-block: calc(0.375 * var(--u)); }
+  .show .ring .caption-1 { font-size: calc(0.75 * var(--u)); line-height: 1.35; }
+  .show .ring b { font-size: calc(2.5 * var(--u)); }
+  .phone-token { padding: calc(0.4375 * var(--u)) calc(0.75 * var(--u)); border-radius: calc(1 * var(--u)); }
+  .phone-token .caption-1 { font-size: calc(0.75 * var(--u)); }
+  .phone-token .heading-3 { font-size: calc(1.125 * var(--u)); line-height: 1.35; }
+  .phone-line { padding: calc(0.5 * var(--u)); border-radius: calc(1 * var(--u)); }
+  .show-alert { inset: calc(0.375 * var(--u)) calc(0.375 * var(--u)) auto; gap: calc(0.5 * var(--u)); padding: calc(0.375 * var(--u)); border-radius: calc(1.125 * var(--u)); }
+  .show-alert .quick-icon { width: calc(2 * var(--u)); height: calc(2 * var(--u)); border-radius: calc(0.75 * var(--u)); }
+  .show-alert .quick-icon .icon { width: calc(1.125 * var(--u)); height: calc(1.125 * var(--u)); }
+  .show-alert .title-3 { font-size: calc(0.75 * var(--u)); line-height: 1.35; }
+  .show-alert .caption-2 { font-size: calc(0.625 * var(--u)); line-height: 1.25; }
+  .show-finger { width: calc(1.75 * var(--u)); height: calc(1.75 * var(--u)); margin: calc(-0.875 * var(--u)); }
 
   /* Braces care: the picture beside the words. */
   .care-cards { gap: var(--s-100); padding-top: var(--s-200); }
@@ -594,18 +625,13 @@
   .phone-link { padding-block: 0; font-size: 1.125rem; }
   .find-card .text-link { font-size: 0.875rem; }
 
-  /* The end of every page. */
-  .foot { padding-bottom: calc(var(--dock) + var(--s-300)); }
-  .foot-top { gap: var(--s-300); }
+  /* The end of every page. The menu at the bottom and "My visits" lead everywhere, so only a laptop has the lists of links. */
+  .foot-links, .foot-name, .foot-note { display: none; }
   .foot-call { gap: var(--s-75); }
   .foot-call .actions { gap: var(--s-75); padding-top: var(--s-75); }
   .foot-call .btn { min-height: 2.75rem; padding-block: var(--s-50); font-size: 0.875rem; line-height: 1.25rem; }
   .foot-call .btn-go { padding-inline-start: var(--s-200); }
   .foot-call .btn:not(.btn-go) { padding-inline: var(--s-200); }
-  .foot-links { gap: var(--s-300) var(--s-200); }
-  .foot-links > div { gap: var(--s-50); }
-  .foot-links li a { padding-block: 0.375rem; }
-  .foot-name { margin-top: var(--s-200); }
 
   /* The other pages. What visits.css sets for the staff screens too is made smaller here for patients only. */
   .page-head { padding-block: var(--s-50) var(--s-200); }
@@ -664,6 +690,8 @@
   .inside .install { gap: var(--s-100); padding: var(--s-100); }
   .inside .install .btn { min-height: 2.5rem; padding-block: var(--s-50); }
   .inside .rows :is(a, button) { min-height: 3.5rem; padding-block: var(--s-50); }
+  .mine-small { display: flex; justify-content: center; gap: var(--s-200); }
+  .mine-small a { padding: var(--s-100); color: var(--quiet); text-decoration: none; }
   .inside .door { padding-block: var(--s-75) var(--s-100); }
   .inside .door-form { gap: var(--s-100); padding: 1.25rem; }
   .short { padding-block: var(--s-200) var(--s-300); }
@@ -682,39 +710,6 @@
   /* Marathi and Hindi words are longer. A little smaller, they need two lines less beside the picture. */
   .hero h1:not(:lang(en)) { font-size: 1.75rem; line-height: 2.25rem; }
 
-  /* The phone in the picture is half as large, and so is everything on it. */
-  .follow-grid { column-gap: var(--s-100); }
-  .follow-grid .phone { width: 11rem; padding: 0.375rem; border-radius: 1.875rem; }
-  .follow-grid .phone-screen { min-height: 18.5rem; padding: 0.875rem 0.625rem; border-radius: 1.5rem; }
-  .show { gap: var(--s-75); }
-  .show .title-1 { font-size: 0.875rem; line-height: 1.25rem; }
-  .show .title-4, .show-field .title-3, .phone-line { font-size: 0.75rem; line-height: 1rem; }
-  .show-field { padding: 0.375rem 0.625rem; border-radius: var(--r-xl); }
-  .show-field .caption-4 { font-size: 0.625rem; line-height: 0.875rem; }
-  .show-field .title-3 { min-height: 1rem; }
-  .show-far { gap: var(--s-50); }
-  .show-far span { min-height: 1.875rem; border-radius: 0.625rem; font-size: 0.6875rem; line-height: 0.875rem; }
-  .show-far:not(:lang(en)) span { word-spacing: 3rem; }
-  .show .btn { min-height: 2.25rem; padding: var(--s-50) var(--s-50) var(--s-50) var(--s-100); font-size: 0.75rem; line-height: 1rem; }
-  .show .go { width: 1.5rem; height: 1.5rem; }
-  .show > .ring { width: 7.5rem; height: 7.5rem; margin-block: 0; }
-  .show .ring .caption-1 { font-size: 0.75rem; line-height: 1rem; }
-  .show .ring b { font-size: 2.25rem; }
-  .phone-token { padding: 0.375rem var(--s-100); border-radius: var(--r-2xl); }
-  .phone-token .caption-1 { font-size: 0.75rem; }
-  .phone-token .heading-3 { font-size: 1.125rem; line-height: 1.5rem; }
-  .phone-line { padding: var(--s-75); border-radius: var(--r-2xl); }
-  .show-alert { inset: 0.375rem 0.375rem auto; gap: var(--s-75); padding: 0.375rem; border-radius: var(--r-2xl); }
-  .show-alert .quick-icon { width: 2rem; height: 2rem; border-radius: var(--r-xl); }
-  .show-alert .title-3 { font-size: 0.75rem; line-height: 1rem; }
-  .show-alert .caption-2 { font-size: 0.625rem; line-height: 0.75rem; }
-  .show-finger { width: 1.75rem; height: 1.75rem; margin: -0.875rem; }
-  .follow-grid .how-list { gap: var(--s-200); }
-  .follow-grid .how-list li { align-items: center; gap: var(--s-50) 0.625rem; }
-  .follow-grid .how-list li > div { display: contents; }
-  .follow-grid .how-list .quick-icon { width: 2.25rem; height: 2.25rem; border-radius: var(--r-xl); }
-  .follow-grid .how-list h3 { font-size: 1rem; line-height: 1.25rem; }
-  .follow-grid .how-list p { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.125rem; }
   .split-head .btn { display: none; }
   .find-card .text-link { flex-basis: 100%; }
   .inside .install { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--s-75); }
@@ -927,9 +922,6 @@
   .inside .foot { margin-top: var(--s-500); }
   :is(.finder, .care-page, .plain) { margin-bottom: var(--s-700); }
   .foot-top { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-700); }
-  .foot-links { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); }
-  .foot-where { grid-column: auto; }
-  .foot-links li a { padding-block: var(--s-50); }
 
   .page-head { padding-block: var(--s-700) var(--s-500); }
   .inside.rail-page .bar { margin-bottom: var(--s-500); }
@@ -991,10 +983,10 @@
   .insta-picture .picture { width: 9rem; height: 9rem; }
   .rail-treatments:not(.rail-chosen) { --below: 5rem; }
   .rail-treatments:has(.rail-rate) { --below: 6.75rem; }
-  .follow-grid { grid-template: "phone words" 1fr "phone steps" auto "phone go" 1fr / auto minmax(0, 1fr); gap: var(--s-300) var(--s-500); }
-  .follow-copy > .intro { align-self: end; }
-  .follow-copy > .btn { align-self: start; justify-self: start; }
-  .follow-grid .phone-screen { min-height: 25.5rem; }
+  .follow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-300); }
+  .follow-copy { gap: var(--s-300); }
+  .follow-copy h2 { font-size: 2rem; }
+  .follow-copy .status, .follow-copy > .btn { font-size: 1rem; line-height: 1.5rem; }
   .care-cards, .tips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .care-card { grid-template: none; padding-bottom: var(--s-200); }
   .care-card .tip-picture { grid-area: auto; aspect-ratio: 16 / 10; min-height: 0; }
@@ -1004,8 +996,6 @@
   .map-words { align-content: center; }
   .find-grid, .treat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .find-grid > :is(.intro, .map-card) { grid-column: 1 / -1; }
-  .foot-links { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.8fr); }
-  .foot-where { grid-column: auto; }
 }
 /* A small tablet, or a phone that folds open. */
 @media (min-width: 600px) and (max-width: 719px) {
@@ -1019,8 +1009,6 @@
   .treat-price { padding-right: 0; }
   .chair-tag-room-1 { left: var(--s-75); translate: none; }
   .chair-tag-room-2 { top: 49%; }
-  .follow-grid { column-gap: var(--s-300); }
-  .follow-grid .phone { width: 15rem; }
   .find-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
 @media (min-width: 1400px) {
@@ -1082,6 +1070,8 @@
 @media (min-width: 900px) and (max-width: 1199px), (min-width: 900px) and (max-height: 46rem) { .hero-about { display: none; } }
 /* Narrow phones: pictures and buttons give way, so that words stay on one line. */
 @media (max-width: 429px) {
+  .follow-copy > .btn { padding-inline-start: var(--s-100); font-size: 0.8125rem; line-height: 1.125rem; }
+  .follow-copy > .btn .go { width: 1.75rem; height: 1.75rem; }
   .foot-call .actions { width: 100%; }
   .foot-call .btn { flex: 1 1 auto; justify-content: center; padding-inline: var(--s-100); }
   .foot-call .go { display: none; }
@@ -1093,10 +1083,9 @@
   .hero-picture img { width: 8rem; }
   .map-sheet { width: 42rem; }
   .say-more .btn { padding-inline: var(--s-100); font-size: 0.8125rem; }
-  .follow-grid .how-list li { column-gap: var(--s-75); }
-  .follow-grid .how-list .quick-icon { width: 1.75rem; height: 1.75rem; border-radius: 0.625rem; }
-  .follow-grid .how-list .quick-icon .icon { width: 1rem; height: 1rem; }
-  .follow-grid .how-list h3 { font-size: 0.875rem; line-height: 1.125rem; }
+  .foot-call .btn { padding-inline: var(--s-75); font-size: 0.8125rem; }
+  .follow-copy > .btn { justify-content: center; padding-inline: var(--s-100); text-align: center; }
+  .follow-copy > .btn .go { display: none; }
   .treat-card { grid-template-columns: 4.5rem minmax(0, 1fr); }
   .treat-card .picture { width: 4.5rem; height: 4.5rem; }
 }

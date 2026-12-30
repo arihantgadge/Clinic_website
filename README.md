@@ -235,6 +235,7 @@ slowest one takes 0.12 seconds with 30,000 bills.
 | The day on the home page | `dayState` in `src/slots.js` says what is free, `public/js/day.js` reads it, `public/js/room.js` moves the picture and the bars |
 | The picture beside a shared link | `tools/pictures/share.js` for the tooth, `tools/share.js` for the name. Then `node tools/pictures/make.js share-base`, `node tools/share.js`, and `node tools/share.js smile` for each clinic |
 | Who may see what | `FOR_STAFF` in `src/auth.js` |
+| The moving tooth with the shield at the top of a phone | `welcome` in `tools/pictures/sets.js`. `node tools/pictures/make.js welcome` makes the still picture and the moving one. It also needs ffmpeg and takes about ten minutes |
 | The five films beside the tabs at the top, which only laptops load | `tools/pictures/top.js` for what moves, `public/js/hero.js` for the tabs. `node tools/pictures/make.js top-braces` makes one film again. It also needs ffmpeg and takes about ten minutes |
 | Colours, text sizes, spacing | `public/css/base.css` |
 | The moving wire | `public/js/rail.js` on the website, `public/js/wire.js` on the TV and the desk. On a laptop `public/js/in-place.js` changes the treatment below it without loading the page again |

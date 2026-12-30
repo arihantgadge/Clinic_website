@@ -508,6 +508,8 @@ export function minePage(ctx, found = null) {
   const coming = (found ?? []).filter((visit) => isComing(visit, now) || statusOf(visit, now) === 'here').sort((a, b) => when(a).localeCompare(when(b)));
   const before = (found ?? []).filter((visit) => !coming.includes(visit)).sort((a, b) => when(b).localeCompare(when(a)));
   const link = (visit) => `/${lang}/visit/${visit.code}`;
+  // On a phone these two are found here. A laptop has them at the end of every page.
+  const small = html`<p class="mine-small phone-only title-4">${['privacy', 'terms'].map((key) => html`<a href="/${lang}/${key}">${t[key].title}</a>`)}</p>`;
   return publicPage(ctx, {
     title: titled(ctx, words.title),
     name: words.title,
@@ -544,6 +546,7 @@ ${pageHead(words.title)}
     <li><a href="/${lang}/#faq"><span class="quick-icon">${icon('chat')}</span>${t.foot.questions}${icon('caretRight')}</a></li>
     ${clinic.whatsapp && html`<li>${whatsappLink(ctx, 'row-whatsapp')}</li>`}
   </ul>
+  ${small}
   ${found?.length > 0 && !account && html`<button class="text-link title-4" type="button" data-forget>${words.forget}</button>`}
   <noscript><p class="card notice title-3">${words.noScript}</p></noscript>
 </div>`,

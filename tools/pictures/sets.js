@@ -139,15 +139,33 @@ export const SETS = {
     room: NO_ROOM.replace('return vec4(0.);', 'float g=exp(-dot(at-vec2(.36,.66),at-vec2(.36,.66))*2.6); return vec4(mix(vec3(.004,.150,.150),vec3(.035,.50,.47),g),1.);'),
     map: 'vec2 map(vec3 p){ vec3 t=p; t.xz*=rot(.30); return vec2(tooth(t),ENAMEL); }',
   },
-  // The first picture of the phone app: a tooth with a shield, and rings of light around it.
+  // The first picture of the phone app: a tooth with a shield, and rings of light around it. It moves for six seconds and begins again without a jump:
+  // the tooth turns to and fro, a pearl runs along each ring, the shield spins once and flashes, and the stars twinkle.
   welcome: {
     width: 1500, height: 1500, passes: 100, out: [[900, 900, 0.86], [480, 480, 0.86]], room: NO_ROOM, from: [0, 0.75, 9], to: [0, 0.02, 0], lens: 0.182, focus: 8.6, open: 0.02,
-    map: `vec2 map(vec3 p){
-      vec3 t=p-vec3(-.06,.12,0.); t.xz*=rot(.34); vec2 r=vec2(tooth(t/1.14)*1.14,ENAMEL);
-      vec3 s=p-vec3(.52,-.06,.94); s.xz*=rot(-.22); r=U(r,shield(s/.88)*vec2(.88,1.));
-      vec3 a=p-vec3(0.,-.10,0.); a.xy*=rot(.20); a.yz*=rot(-.10); r=U(r,vec2(length(vec2(length(a.xz)-1.42,a.y))-.011,GLOW));
-      vec3 c=p-vec3(0.,-.28,0.); c.xy*=rot(-.13); c.yz*=rot(.06); r=U(r,vec2(length(vec2(length(c.xz)-1.24,c.y))-.006,GLOW));
-      float k=star4(p-vec3(-1.18,.86,.2),.15); k=min(k,star4(p-vec3(1.18,1.02,.1),.19)); k=min(k,star4(p-vec3(1.36,.42,.3),.09)); k=min(k,star4(p-vec3(-1.36,.34,.2),.08)); r=U(r,vec2(k,STAR));
-      float b=length(p-vec3(1.30,-.62,.55))-.075; b=min(b,length(p-vec3(-1.26,-.58,.6))-.055); return U(r,vec2(b,WHITE)); }`,
+    film: { seconds: 6, still: 0, size: { width: 720, height: 720, passes: 22 }, clear: [480, 480] },
+    map: `uniform float uTime;
+    float turn_,nod,dip,spin,hop,flash; vec2 lean,pearl; vec4 lit;
+    vec3 onA(vec3 p){ p-=vec3(0.,-.10+dip*.4,0.); p.xy*=rot(lean.x); p.yz*=rot(lean.y); return p; }
+    vec3 onC(vec3 p){ p-=vec3(0.,-.28+dip*.4,0.); p.xy*=rot(-.13-lean.y*.3); p.yz*=rot(.06+lean.x*.2); return p; }
+    // How far behind its pearl a point of a ring is, from 0 to a whole round.
+    float behind(vec3 p,float at){ return mod(at-atan(p.z,p.x),2.*PI); }
+    vec2 ring(vec3 p,float far,float thin,float at,float size,float m){
+      float tail=exp(-1.5*behind(p,at)); vec2 r=vec2((length(vec2(length(p.xz)-far,p.y))-thin-.017*tail)*.8,GLOW);
+      return U(r,vec2(length(p-far*vec3(cos(at),0.,sin(at)))-size,m));
+    }
+    float twinkle(vec3 p,float r){ return r<.02?9.:star4(p,r); }
+    vec2 map(vec3 p){
+      vec3 t=p-vec3(-.06,.12+dip,0.); t.yz*=rot(nod); t.xz*=rot(turn_); vec2 r=vec2(tooth(t/1.14)*1.14,ENAMEL);
+      vec3 s=p-vec3(.52,-.06-dip*.5+.10*hop,.94+.20*hop); s.xz*=rot(spin); s.z=abs(s.z); r=U(r,shield(s/.88)*vec2(.88,1.));
+      r=U(r,ring(onA(p),1.42,.012,pearl.x,.120,WHITE)); r=U(r,ring(onC(p),1.24,.008,pearl.y,.084,PEACH));
+      float k=twinkle(p-vec3(-1.18,.86,.2),.17*lit.x); k=min(k,twinkle(p-vec3(1.18,1.02,.1),.21*lit.y)); k=min(k,twinkle(p-vec3(1.36,.42,.3),.11*lit.z)); k=min(k,twinkle(p-vec3(-1.36,.34,.2),.10*lit.w)); r=U(r,vec2(k,STAR));
+      return U(r,vec2(twinkle(p-vec3(.84,.30,1.16),.26*flash),GLINT)); }`,
+    ready: `void ready(){
+      float a=uTime*2.*PI/6.,u=clamp((uTime-3.)/1.15,0.,1.),after=max(0.,uTime-4.05);
+      turn_=.32+.55*sin(a); nod=.05*sin(a+1.); dip=.05*sin(2.*a); lean=vec2(.20+.05*sin(a),-.12+.04*cos(a)); pearl=vec2(2.9+a,-.4-a);
+      hop=4.*u*(1.-u); spin=-.22+.13*sin(a)+2.*PI*u*u*(3.-2.*u)+.22*exp(-4.5*after)*sin(9.*after); flash=smoothstep(4.0,4.25,uTime)*smoothstep(4.85,4.35,uTime);
+      lit=.70+.34*sin(vec4(2.,1.,3.,2.)*a+vec4(.6,1.1,2.4,3.6)); }`,
+    paint: 'void paint(float m,vec3 p,inout Mat k){ if(m==GLOW){ vec3 a=onA(p),c=onC(p); bool first=abs(length(a.xz)-1.42)+abs(a.y)<abs(length(c.xz)-1.24)+abs(c.y); float tail=exp(-1.1*behind(first?a:c,first?pearl.x:pearl.y)); k.a=mix(vec3(.30,.80,.76),vec3(.02,.50,.48),tail); k.glow*=.55*(1.-tail); } }',
   },
 };

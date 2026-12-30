@@ -87,6 +87,29 @@ const films = () => { if (wide.matches && document.querySelector('[data-hero-tab
 wide.addEventListener('change', films);
 films();
 
+/* The tooth at the top of a phone moves. The still picture stands there first, so nobody waits. It only floats a little
+   where somebody saves data or the browser cannot show the moving one. */
+const tooth = document.querySelector('[data-moving]');
+async function moveTooth() {
+  if (wide.matches || calm.matches || tooth.className) return;
+  const film = new Image();
+  if (!navigator.connection?.saveData) film.src = tooth.dataset.moving;
+  const ready = await film.decode().then(() => true, () => false);
+  if (ready) {
+    tooth.removeAttribute('srcset');
+    tooth.src = film.src;
+  }
+  tooth.className = ready ? 'is-moving' : 'is-floating';
+}
+if (tooth) {
+  wide.addEventListener('change', moveTooth);
+  moveTooth();
+}
+
+/* The dot on the map walks only while somebody can see it, or a phone would work for it all the time. */
+const way = document.querySelector('.map-walker')?.ownerSVGElement;
+if (way) new IntersectionObserver(([entry]) => (entry.isIntersecting ? way.unpauseAnimations() : way.pauseAnimations())).observe(way);
+
 live(); // Numbers of the queue, wherever they stand on the page.
 if (document.querySelector('[data-room]')) import('./room.js'); // The clinic and its day, on the home page.
 if (document.querySelector('[data-show]')) import('./show-token.js'); // The phone that shows how to take a token.

@@ -14,7 +14,7 @@ import { fill, text } from '../text.js';
 import { STEPS } from '../treatment-steps.js';
 import { TREATMENTS } from '../treatments.js';
 import { bookButton, bookLink, callButton, confirmChip, go, instagramLink, mark, publicPage, shell, tel, whatsappLink, widthOf } from './layout.js';
-import { carePicture, filmLink, largePicture, picture, pictureLink, pictureOf } from './pictures.js';
+import { carePicture, filmLink, largePicture, movingLink, picture, pictureLink, pictureOf } from './pictures.js';
 
 export const titled = ({ clinic, lang }, title) => `${title}, ${clinic.name[lang]}`;
 export const openDays = (hours) => WEEK.filter((day) => !hours.closed.includes(day));
@@ -116,7 +116,7 @@ function heroPart(ctx, next) {
 <section class="hero" data-hero data-hero-end>
   <picture class="hero-picture is-on" data-hero-picture="${first}">
     <source media="(min-width: 900px)" srcset="${pictureLink(`top-${first}`)} 1100w, ${pictureLink(`top-${first}`, false)} 1920w" sizes="100vw">
-    <img src="${pictureLink('welcome')}" srcset="${pictureLink('welcome')} 480w, ${pictureLink('welcome', false)} 900w" sizes="22rem" width="900" height="900" alt="" fetchpriority="high">
+    <img src="${pictureLink('welcome')}" srcset="${pictureLink('welcome')} 480w, ${pictureLink('welcome', false)} 900w" sizes="22rem" width="900" height="900" alt="" fetchpriority="high" data-moving="${movingLink('welcome')}">
   </picture>
   <div class="hero-copy">
     <p class="status caption-1 ${status.open ? 'is-open' : ''}"><span class="status-dot"></span>${status.text}</p>

@@ -164,7 +164,7 @@ ${note && html`<p class="demo caption-5">${note}</p>`}
         <li><a href="/${lang}/privacy" ${mark(current === 'privacy')}>${t.privacy.title}</a></li>
         <li><a href="/${lang}/terms" ${mark(current === 'terms')}>${t.terms.title}</a></li>
         <li><a href="/${lang}${doorTo}" ${mark(current === 'signIn')}>${doorName}</a></li></ul></div>
-      <div class="foot-where"><h3 class="caption-1 quiet">${clinic.fullName[lang]}</h3>
+      <div><h3 class="caption-1 quiet">${clinic.fullName[lang]}</h3>
         <address class="body-6">${clinic.address.lines[lang].filter(Boolean).map((line) => html`<span class="line">${line}</span>`)}</address>
         ${instagramLink(ctx, 'title-4')}</div>
     </div>

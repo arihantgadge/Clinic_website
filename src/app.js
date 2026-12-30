@@ -41,12 +41,13 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webm': 'video/webm',
   '.woff2': 'font/woff2',
 };
-const PACKED = new Set([TYPES['.webp'], TYPES['.png'], TYPES['.jpg'], TYPES['.webm'], TYPES['.woff2']]);
+const PACKED = new Set([TYPES['.webp'], TYPES['.avif'], TYPES['.png'], TYPES['.jpg'], TYPES['.webm'], TYPES['.woff2']]);
 const HTML = 'text/html; charset=utf-8';
 const MAX_BODY = 200_000;
 const MAX_PHOTO = 1_500_000;
@@ -200,7 +201,7 @@ export function createApp({ dataDir, lanAddress = null, clock = () => new Date()
     return send(req, res, part ? 206 : 200, type, body.subarray(from, to + 1), { ...headers, 'Accept-Ranges': 'bytes', ...(part && { 'Content-Range': `bytes ${from}-${to}/${body.length}` }) });
   }
   // The address of a picture or a film changes with it, so a browser can keep it.
-  const asset = (req, res, pathname) => file(req, res, path.join(PUBLIC, pathname), /\.(webp|png|webm)$/.test(pathname));
+  const asset = (req, res, pathname) => file(req, res, path.join(PUBLIC, pathname), /\.(webp|avif|png|webm)$/.test(pathname));
 
   // Waiting room screens and phones keep this open and hear about every tap. The desk also gets the names.
   function events(req, res, forDesk) {

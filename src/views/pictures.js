@@ -9,7 +9,7 @@ const folder = (name) => path.join(import.meta.dirname, '../../public', name);
 const filesIn = (name, kind) => fs.readdirSync(folder(name)).filter((file) => kind.test(file)).sort();
 // Browsers keep a picture for a year. When one changes, all of them get a new address.
 const versionOf = (name, files) => files.reduce((hash, file) => hash.update(fs.readFileSync(path.join(folder(name), file))), createHash('sha1')).digest('hex').slice(0, 8);
-const FILES = filesIn('img', /\.(webp|png)$/);
+const FILES = filesIn('img', /\.(webp|avif|png)$/);
 const VERSION = versionOf('img', FILES);
 const FILM_VERSION = versionOf('video', filesIn('video', /\.webm$/));
 
@@ -20,6 +20,8 @@ const BY_GROUP = { consult: 'consultation', braces: 'braces', clean: 'scaling', 
 // A treatment the clinic added itself gets the picture of its group.
 export const pictureOf = (item) => (PICTURES.includes(item.id) ? item.id : BY_GROUP[item.group]);
 export const pictureLink = (name, small = true) => `/img/${name}${small ? '-small' : ''}.webp?${VERSION}`;
+// A picture that moves by itself, with nothing behind the things in it. It begins with exactly what the still one shows.
+export const movingLink = (name) => `/img/${name}.avif?${VERSION}`;
 export const filmLink = (name) => `/video/${name}.webm?${FILM_VERSION}`;
 export const iconLink = (small) => `/img/icon${small ? '-small' : ''}.png?${VERSION}`;
 

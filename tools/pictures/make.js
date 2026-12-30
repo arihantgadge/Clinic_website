@@ -1,4 +1,5 @@
 // Makes the pictures in public/img and the films in public/video. The website itself never runs this.
+// A film with nothing behind the things in it is a picture that moves, and it goes to public/img too.
 //   node tools/pictures/make.js              all of them
 //   node tools/pictures/make.js braces cap   only these
 //   DRAFT=folder node tools/pictures/make.js top-braces   small rough ones, saved in that folder
@@ -122,6 +123,15 @@ async function render({ view, sizes, set }) {
     show(clean ? 'clean' : 'sum', clean ? pressed : halves);
     tiles(made);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, pixels);
+    // clean() knows only colours. How much of each point is covered comes from the sheets themselves.
+    if (clean && set?.clear) {
+      const cover = new Float32Array(pixels.length);
+      use('sum', { uPasses: passes });
+      show('sum', halves);
+      tiles(made);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, cover);
+      for (let i = 3; i < pixels.length; i += 4) pixels[i] = cover[i];
+    }
     for (const sheet of [...halves, ...pressed, made]) sheet.away();
     return pixels;
   }
@@ -172,6 +182,19 @@ async function render({ view, sizes, set }) {
   studio.gamma ??= Float32Array.from({ length: 65536 }, (_, i) => 255 * (i / 65535) ** (1 / 2.2));
   const { gamma } = studio;
 
+  // A frame cannot be seen through on its way into the film. So it has two halves: the colours, and beside them how much they cover.
+  // Where there is nothing it has the light colour of the page, or the edges would turn dark.
+  function apart({ data, width, height }) {
+    const both = new ImageData(width * 2, height);
+    for (let from = 0, i = 0; from < data.length; from += 4, i += 1) {
+      const to = (i + Math.floor(i / width) * width) * 4;
+      const cover = data[from + 3];
+      both.data.set(cover ? [data[from], data[from + 1], data[from + 2], 255] : [226, 245, 242, 255], to);
+      both.data.set([cover, cover, cover, 255], to + width * 4);
+    }
+    return both;
+  }
+
   // Every pixel of a smaller picture is the mean of the ones under it.
   async function shrink(width, height, quality) {
     const image = new ImageData(width, height);
@@ -201,8 +224,9 @@ async function render({ view, sizes, set }) {
       const cover = sum[3] || 1;
       put((y * width + x) * 4, x, y, sum[0] / cover, sum[1] / cover, sum[2] / cover, sum[3] / total);
     }
-    const small = new OffscreenCanvas(width, height);
-    small.getContext('2d').putImageData(image, 0, 0);
+    const sheet = set?.clear ? apart(image) : image;
+    const small = new OffscreenCanvas(sheet.width, height);
+    small.getContext('2d').putImageData(sheet, 0, 0);
     const blob = await small.convertToBlob({ type: set?.type ?? 'image/webp', quality });
     return new Uint8Array(await blob.arrayBuffer()).toBase64();
   }
@@ -221,13 +245,20 @@ if (unknown.length) {
 
 const chrome = await openChrome('--ignore-gpu-blocklist', '--force_high_performance_gpu');
 
+// All frames of a folder into one file.
+function pack(out, how, folder) {
+  const { status, stderr, error } = spawnSync(FFMPEG, ['-y', '-framerate', String(FPS), '-i', path.join(folder, '%03d.png'), ...how, out], { encoding: 'utf8' });
+  if (status !== 0) throw new Error(`ffmpeg could not make ${path.basename(out)}: ${error?.message ?? stderr.slice(-600)}`);
+}
+
 // A film: its frames one by one, and then all of them into one file. A frame that is there already is not made again.
 const FPS = DRAFT ? 10 : 30;
 const FRAME = { width: 1920, height: 1032, passes: 20 };
 // Rough ones are smaller, and so is the piece they show.
 const smaller = ({ width, height, part }, by) => ({ width: Math.round(width / by), height: Math.round(height / by), ...(part && { part: part.map((n) => n / by) }) });
 // size: how large the film is, when it is not one of those at the top of the website. jump: it can start at every so many frames.
-async function makeFilm(name, { seconds, melt = 0, size = FRAME, jump = 240 }, frame) {
+// clear: how large it becomes with nothing behind the things in it.
+async function makeFilm(name, { seconds, melt = 0, size = FRAME, jump = 240, clear }, frame) {
   const { width, height, passes, part } = DRAFT ? { ...smaller(size, size === FRAME ? 3 : BY), passes: 8 } : size;
   const folder = path.join(process.env.FRAMES ?? chrome.folder, name);
   fs.mkdirSync(folder, { recursive: true });
@@ -235,21 +266,23 @@ async function makeFilm(name, { seconds, melt = 0, size = FRAME, jump = 240 }, f
     const file = path.join(folder, `${String(i).padStart(3, '0')}.png`);
     if (i && fs.existsSync(file)) continue;
     const time = i / FPS;
-    const { files } = await frame({ width, height, passes, part, time, type: 'image/png', melt: melt && Math.max(0, 1 - (seconds - time) / melt) });
+    const { files } = await frame({ width, height, passes, part, time, ...(clear && { clear: true, clean: true }), type: 'image/png', melt: melt && Math.max(0, 1 - (seconds - time) / melt) }, clear && { film: [...clear.map((n) => Math.round(DRAFT ? n / BY : n)), 1] });
     fs.writeFileSync(file, Buffer.from(files.film, 'base64'));
   }
-  const out = path.join(FILMS, `${name}.webm`);
+  const out = clear ? path.join(OUT, `${name}.avif`) : path.join(FILMS, `${name}.webm`);
+  if (clear) pack(out, [
+    '-filter_complex', '[0]crop=iw/2:ih:0:0,scale=out_color_matrix=bt709:out_range=pc:flags=accurate_rnd+full_chroma_int,format=yuv420p[colours];[0]crop=iw/2:ih:iw/2:0,format=gray[cover]', '-map', '[colours]', '-map', '[cover]',
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'pc', '-c:v', 'libaom-av1', '-b:v', '0', '-crf', '39', '-cpu-used', '2', '-row-mt', '1', '-lag-in-frames', '48', '-g', '9999', '-loop', '0',
+  ], folder);
   // Twice: the first time ffmpeg only learns where the film needs room.
-  for (const pass of [1, 2]) {
-    const { status, stderr, error } = spawnSync(FFMPEG, [
-      '-y', '-framerate', String(FPS), '-i', path.join(folder, '%03d.png'), '-an',
-      '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+  else for (const pass of [1, 2]) {
+    pack(out, [
+      '-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '22', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1', '-tile-columns', '2', '-g', String(jump),
-      '-pass', String(pass), '-passlogfile', path.join(chrome.folder, name), ...(pass === 1 ? ['-f', 'null', '-'] : [out]),
-    ], { encoding: 'utf8' });
-    if (status !== 0) throw new Error(`ffmpeg could not make ${name}.webm: ${error?.message ?? stderr.slice(-600)}`);
+      '-pass', String(pass), '-passlogfile', path.join(chrome.folder, name), ...(pass === 1 ? ['-f', 'null'] : []),
+    ], folder);
   }
-  return `${name}.webm: ${Math.round(fs.statSync(out).size / 1024)} KB`;
+  return `${path.basename(out)}: ${Math.round(fs.statSync(out).size / 1024)} KB`;
 }
 
 // What a scene does not say itself: nothing has to be set up, and nothing has a colour of its own.
@@ -281,7 +314,7 @@ for (const name of names) {
   };
   if (film) {
     await take({ time: film.still }, name);
-    if (!process.env.STILL) console.log(await makeFilm(name, film, (more) => run(render, { set: { ...set, ...more } })));
+    if (!process.env.STILL) console.log(await makeFilm(name, film, (more, only) => run(render, { set: { ...set, ...more }, ...(only && { sizes: only }) })));
   } else await take({}, name);
   await page.close();
 }

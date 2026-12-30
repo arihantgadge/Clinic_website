@@ -9,6 +9,7 @@ import { firstList } from '../src/rates.js';
 import { STEPS } from '../src/treatment-steps.js';
 import { GROUPS, TREATMENTS } from '../src/treatments.js';
 import { pictureLink, pictureOf, PICTURES } from '../src/views/pictures.js';
+import { SETS } from '../tools/pictures/sets.js';
 import { TOP } from '../tools/pictures/top.js';
 import { openSite, plainClinic, sampleClinic } from '../tools/trial-site.js';
 
@@ -147,6 +148,20 @@ test('every tab at the top of the home page has its film and its two pictures', 
   for (const [name, { film }] of Object.entries(TOP)) assert.match(script, new RegExp(`${name.slice(4)}: ${film.still}\\b`), name);
 });
 
+test('the tooth at the top of a phone moves, and the still picture is what everybody sees first', async () => {
+  for (const [name, site] of both()) {
+    const [, still, moving] = /<img src="(\/img\/welcome-small\.webp[^"]*)"[^>]* data-moving="([^"]+)"/.exec(await site.page('/en/'));
+    for (const [picture, type, most] of [[still, 'image/webp', 20_000], [moving, 'image/avif', 300_000]]) {
+      const response = await site.get(picture);
+      assert.equal(response.headers.get('content-type'), type, name);
+      assert.match(response.headers.get('cache-control'), /immutable/);
+      assert.ok((await response.arrayBuffer()).byteLength < most, `${picture} is too heavy for a phone`);
+    }
+  }
+  // The film takes the place of the still picture, so it has to begin with it.
+  assert.equal(SETS.welcome.film.still, 0);
+});
+
 test('the home page is short: the day, the treatments, the queue. A phone has quick actions and the live queue as well', async () => {
   const home = await sample.page('/en/');
   const parts = [...home.slice(home.indexOf('<ul class="strip')).matchAll(/<section class="([^"]*)"/g)].map(([, names]) => names.split(' '));
@@ -196,6 +211,19 @@ test('the calendar marks the weeks that are over, so that a phone can leave them
   // Today is Saturday the 26th, so the week of the 21st still counts. The month begins on a Tuesday, after one empty place.
   assert.deepEqual(await gone('/en/book'), Array.from({ length: 21 }, (_, day) => day));
   assert.deepEqual(await gone('/en/book?month=2027-01'), []);
+});
+
+test('only a laptop lists the pages at the end of each page: a phone reaches all of them from its menu and "My visits"', async () => {
+  const links = (page, from, to) => [...page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from))).matchAll(/href="(\/[^"]*)"/g)].map(([, href]) => href);
+  for (const [name, site] of both()) {
+    for (const lang of LANGS) {
+      const page = await site.page(`/${lang}/me`);
+      const listed = links(page, '<div class="foot-links">', '</footer>');
+      const onPhone = [...links(page, '<nav class="dock', '</nav>'), ...links(page, '<main', '</main>'), ...links(page, '<a class="bar-in', '</header>')];
+      assert.ok(listed.length > 7, `${name} ${lang}: ${listed.length} links`);
+      assert.deepEqual(listed.filter((href) => !onPhone.includes(href)), [], `${name} ${lang}: only a laptop leads there`);
+    }
+  }
 });
 
 test('a film can be asked for in parts', async () => {
